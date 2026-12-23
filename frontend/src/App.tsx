@@ -6,6 +6,7 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   BadgeCheck,
+  Bell,
   BatteryCharging,
   Check,
   ChevronDown,
@@ -14,7 +15,10 @@ import {
   CircleHelp,
   Heart,
   Headphones,
+  Gamepad2,
+  Grid2X2,
   Laptop,
+  LogOut,
   Menu,
   MessageCircle,
   Monitor,
@@ -27,6 +31,8 @@ import {
   Smartphone,
   Star,
   Truck,
+  Tablet,
+  UserRound,
   Watch,
   X,
   Zap,
@@ -327,8 +333,194 @@ function formatPrice(price: number, language: Language) {
   return new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en-SA').format(price);
 }
 
+function DashboardView({
+  isArabic,
+  onBack,
+  onToggleLanguage,
+}: {
+  isArabic: boolean;
+  onBack: () => void;
+  onToggleLanguage: () => void;
+}) {
+  const [category, setCategory] = useState<CategoryId>('all');
+  const [search, setSearch] = useState('');
+  const [activeNav, setActiveNav] = useState('home');
+  const [cartCount, setCartCount] = useState(0);
+  const [prompt, setPrompt] = useState('');
+  const [question, setQuestion] = useState('');
+  const language: Language = isArabic ? 'ar' : 'en';
+  const labels = isArabic
+    ? {
+        home: 'الرئيسية', categories: 'الفئات', deals: 'العروض', compare: 'المقارنة',
+        orders: 'طلباتي', profile: 'حسابي', logout: 'العودة للمتجر',
+        search: 'ابحث عن المنتجات...', greeting: 'مرحباً بك في SPECOR',
+        heroTitle: 'لابتوبات فاخرة<br />لكل احتياج', heroText: 'قوة. أداء. حرية.',
+        shop: 'تسوّق اللابتوبات', categoriesTitle: 'تسوّق حسب الفئة',
+        viewAll: 'عرض الكل', dealsTitle: 'أفضل العروض', add: 'أضف للسلة',
+        assistant: 'المساعد الذكي', online: 'متصل الآن',
+        welcome: 'أهلاً! أخبرني عمّا تبحث عنه، وسأساعدك في العثور على أفضل الخيارات.',
+        placeholder: 'اكتب سؤالك هنا...', suggestionOne: 'لابتوب للبرمجة (أقل من ٤٠٠٠ ر.س)',
+        suggestionTwo: 'أفضل سماعات للألعاب', suggestionThree: 'قارن بين آيفون وسامسونج',
+        answer: 'اختيار رائع! حدّد ميزانيتك وأهم استخدام لك، وسأساعدك على مقارنة الخيارات المناسبة.',
+        recent: 'خيارات مختارة بعناية', cart: 'السلة', greetingSmall: 'تقنيتك، على مقاسك.',
+      }
+    : {
+        home: 'Home', categories: 'Categories', deals: 'Deals', compare: 'Compare',
+        orders: 'My Orders', profile: 'Profile', logout: 'Back to store',
+        search: 'Search for products...', greeting: 'Welcome to SPECOR',
+        heroTitle: 'Premium laptops<br />for every need', heroText: 'Power. Performance. Freedom.',
+        shop: 'Shop laptops', categoriesTitle: 'Shop by category',
+        viewAll: 'View all', dealsTitle: 'Top deals', add: 'Add to bag',
+        assistant: 'AI Assistant', online: 'Online',
+        welcome: 'Hello! Tell me what you are looking for, and I’ll help you find the best options.',
+        placeholder: 'Type your question...', suggestionOne: 'Laptop for coding (under $1000)',
+        suggestionTwo: 'Best gaming headphones', suggestionThree: 'Compare iPhone and Samsung',
+        answer: 'Great choice! Tell me your budget and priorities, and I’ll help you compare the right options.',
+        recent: 'Handpicked for you', cart: 'Bag', greetingSmall: 'Technology, closer to you.',
+      };
+  const visibleProducts = products.filter((product) => {
+    const matchesCategory = category === 'all' || product.category === category;
+    const query = search.trim().toLocaleLowerCase();
+    const matchesSearch = !query || `${product.name} ${product.nameAr}`.toLocaleLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+  const categories = [
+    { id: 'laptops' as const, title: isArabic ? 'لابتوبات' : 'Laptops', icon: Laptop, image: products[1].image },
+    { id: 'phones' as const, title: isArabic ? 'جوالات' : 'Smartphones', icon: Smartphone, image: products[0].image },
+    { id: 'phones' as const, title: isArabic ? 'أجهزة لوحية' : 'Tablets', icon: Tablet, image: products[0].image },
+    { id: 'audio' as const, title: isArabic ? 'إكسسوارات' : 'Accessories', icon: Headphones, image: products[2].image },
+    { id: 'audio' as const, title: isArabic ? 'ألعاب' : 'Gaming', icon: Gamepad2, image: products[2].image },
+    { id: 'wearables' as const, title: isArabic ? 'شبكات' : 'Wearables', icon: Watch, image: products[3].image },
+  ];
+  const sidebarItems = [
+    { id: 'home', title: labels.home, icon: Laptop, action: () => { setActiveNav('home'); setCategory('all'); } },
+    { id: 'categories', title: labels.categories, icon: Grid2X2, action: () => { setActiveNav('categories'); document.getElementById('dashboard-categories')?.scrollIntoView({ behavior: 'smooth' }); } },
+    { id: 'deals', title: labels.deals, icon: Zap, action: () => { setActiveNav('deals'); document.getElementById('dashboard-deals')?.scrollIntoView({ behavior: 'smooth' }); } },
+    { id: 'compare', title: labels.compare, icon: SlidersHorizontal, action: () => { setActiveNav('compare'); setCategory('all'); } },
+    { id: 'orders', title: labels.orders, icon: PackageCheck, action: () => setActiveNav('orders') },
+    { id: 'profile', title: labels.profile, icon: UserRound, action: () => setActiveNav('profile') },
+  ];
+
+  return (
+    <main className="dashboard-app" dir="ltr" lang={language}>
+      <aside className="dashboard-sidebar">
+        <button type="button" className="dashboard-brand" onClick={onBack} aria-label="SPECOR home">
+          <span className="brand-mark"><span /></span><span className="brand-word">SPECOR</span>
+        </button>
+        <nav className="dashboard-nav" aria-label={isArabic ? 'القائمة الرئيسية' : 'Main menu'}>
+          {sidebarItems.map(({ id, title, icon: Icon, action }) => (
+            <button type="button" key={id} className={activeNav === id ? 'dashboard-nav-active' : ''} onClick={action}>
+              <Icon size={18} strokeWidth={1.8} /><span>{title}</span>
+            </button>
+          ))}
+        </nav>
+        <button type="button" className="dashboard-logout" onClick={onBack}>
+          <LogOut size={18} /><span>{labels.logout}</span>
+        </button>
+        <div className="sidebar-bottom-note"><Sparkles size={15} />{labels.greetingSmall}</div>
+      </aside>
+
+      <section className="dashboard-workspace" dir={isArabic ? 'rtl' : 'ltr'}>
+        <header className="dashboard-topbar">
+          <label className="dashboard-search">
+            <Search size={18} />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={labels.search} />
+          </label>
+          <div className="dashboard-top-actions">
+            <button type="button" className="dashboard-language" onClick={onToggleLanguage}>{isArabic ? 'EN' : 'عربي'}</button>
+            <button type="button" className="dashboard-icon-button notification-button" aria-label={isArabic ? 'الإشعارات' : 'Notifications'}>
+              <Bell size={20} /><span className="notification-dot" />
+            </button>
+            <button type="button" className="dashboard-profile" aria-label={labels.profile}>
+              <span className="profile-avatar">S</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="dashboard-content">
+          <section className="dashboard-hero">
+            <div className="dashboard-hero-copy">
+              <span className="dashboard-hero-kicker"><Sparkles size={14} />{labels.greeting}</span>
+              <h1 dangerouslySetInnerHTML={{ __html: labels.heroTitle }} />
+              <p>{labels.heroText}</p>
+              <button type="button" onClick={() => { setCategory('laptops'); document.getElementById('dashboard-deals')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                {labels.shop}<ArrowRight size={16} />
+              </button>
+            </div>
+            <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=85" alt={isArabic ? 'لابتوب أنيق للعمل والإبداع' : 'A premium laptop for work and creativity'} />
+            <div className="dashboard-hero-glow" />
+            <div className="dashboard-hero-pagination"><i /><i /><i /></div>
+          </section>
+
+          <section className="dashboard-categories" id="dashboard-categories">
+            <div className="dashboard-section-heading"><h2>{labels.categoriesTitle}</h2><button type="button" onClick={() => { setCategory('all'); setSearch(''); }}>{labels.viewAll}<ChevronRight size={15} /></button></div>
+            <div className="dashboard-category-grid">
+              {categories.map(({ title, icon: Icon, image }, index) => (
+                <button key={`${title}-${index}`} type="button" className="dashboard-category-card" onClick={() => { setCategory(categories[index].id); setActiveNav('categories'); }}>
+                  <span className="dashboard-category-image"><img src={image} alt="" loading="lazy" /><Icon size={17} /></span>
+                  <span>{title}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="dashboard-deals" id="dashboard-deals">
+            <div className="dashboard-section-heading">
+              <h2><span className="deal-flame">✦</span>{activeNav === 'deals' ? labels.dealsTitle : labels.dealsTitle}</h2>
+              <button type="button" onClick={() => setCategory('all')}>{labels.viewAll}<ChevronRight size={15} /></button>
+            </div>
+            <div className="dashboard-product-grid">
+              {visibleProducts.length ? visibleProducts.map((product) => (
+                <article className="dashboard-product-card" key={product.id}>
+                  <div className="dashboard-product-image">
+                    <span className="dashboard-discount">-{product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 10}%</span>
+                    <button type="button" className="dashboard-product-favorite" aria-label={isArabic ? 'أضف إلى المفضلة' : 'Add to favourites'}><Heart size={16} /></button>
+                    <img src={product.image} alt={isArabic ? product.nameAr : product.name} loading="lazy" />
+                  </div>
+                  <div className="dashboard-product-info">
+                    <div className="dashboard-product-rating"><Star size={13} fill="currentColor" /> {product.rating} <span>({product.reviews})</span></div>
+                    <h3>{isArabic ? product.nameAr : product.name}</h3>
+                    <div className="dashboard-product-bottom">
+                      <strong>{formatPrice(product.price, language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong>
+                      <button type="button" onClick={() => setCartCount((count) => count + 1)} aria-label={labels.add}><ShoppingBag size={16} />{cartCount > 0 ? cartCount : ''}</button>
+                    </div>
+                  </div>
+                </article>
+              )) : <p className="dashboard-no-results">{isArabic ? 'لا توجد منتجات مطابقة.' : 'No matching products found.'}</p>}
+            </div>
+          </section>
+          <footer className="dashboard-footer"><span>{labels.recent}</span><button type="button" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Explore the storefront'}</button></footer>
+        </div>
+      </section>
+
+      <aside className="dashboard-assistant" dir={isArabic ? 'rtl' : 'ltr'}>
+        <div className="dashboard-assistant-header">
+          <span className="dashboard-assistant-avatar"><Sparkles size={19} /></span>
+          <div><strong>{labels.assistant}</strong><small><i />{labels.online}</small></div>
+          <button type="button" onClick={() => setQuestion('')} aria-label={isArabic ? 'مسح المحادثة' : 'Clear chat'}><X size={17} /></button>
+        </div>
+        <div className="dashboard-assistant-body">
+          <div className="dashboard-ai-message">{labels.welcome}</div>
+          {question && <><div className="dashboard-user-message">{question}</div><div className="dashboard-ai-message dashboard-ai-reply"><Sparkles size={14} />{labels.answer}</div></>}
+          <div className="dashboard-suggestions">
+            {[labels.suggestionOne, labels.suggestionTwo, labels.suggestionThree].map((suggestion) => (
+              <button type="button" key={suggestion} onClick={() => { setPrompt(suggestion); setQuestion(suggestion); }}>{suggestion}</button>
+            ))}
+          </div>
+        </div>
+        <form className="dashboard-assistant-compose" onSubmit={(event) => { event.preventDefault(); if (prompt.trim()) { setQuestion(prompt.trim()); setPrompt(''); } }}>
+          <input value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={labels.placeholder} aria-label={labels.placeholder} />
+          <button type="submit" disabled={!prompt.trim()} aria-label={isArabic ? 'إرسال' : 'Send'}><ArrowRight size={18} /></button>
+        </form>
+        <p className="dashboard-assistant-footnote"><Sparkles size={12} />{isArabic ? 'مساعدك الذكي لاختيار أفضل.' : 'Your smarter way to choose.'}</p>
+      </aside>
+    </main>
+  );
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('ar');
+  const [view, setView] = useState<'store' | 'dashboard'>('store');
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
   const [cartCount, setCartCount] = useState(0);
@@ -383,6 +575,16 @@ export default function App() {
     { id: 'wearables' as const, icon: Watch, title: t.wearables, sub: t.wearablesSub, tone: 'category-card-green' },
   ];
 
+  if (view === 'dashboard') {
+    return (
+      <DashboardView
+        isArabic={isArabic}
+        onBack={() => setView('store')}
+        onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
+      />
+    );
+  }
+
   return (
     <main dir={isArabic ? 'rtl' : 'ltr'} lang={language} className="storefront">
       <div className="announcement">
@@ -427,6 +629,9 @@ export default function App() {
           </label>
 
           <div className="header-actions">
+            <button type="button" className="account-button icon-button" onClick={() => setView('dashboard')} aria-label={isArabic ? 'لوحة المتجر' : 'Store dashboard'}>
+              <UserRound size={19} />
+            </button>
             <button
               type="button"
               className="language-toggle"
@@ -487,6 +692,8 @@ export default function App() {
           <div className="hero-visual">
             <div className="hero-orbit orbit-one" />
             <div className="hero-orbit orbit-two" />
+            <div className="hero-device hero-laptop"><img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=85" alt="" /></div>
+            <div className="hero-device hero-headphones"><img src="https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=700&q=85" alt="" /></div>
             <div className="hero-visual-label"><span className="pulse-dot" /> SPECOR SELECT</div>
             <div className="hero-phone-frame">
               <img
