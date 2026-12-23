@@ -119,6 +119,121 @@ const products: Product[] = [
       'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=900&q=85',
     tone: 'product-tone-green',
   },
+  {
+    id: 5,
+    name: 'Samsung Galaxy S25 Ultra',
+    nameAr: 'سامسونج جالكسي S25 Ultra',
+    detail: '512GB · Titanium Silver',
+    detailAr: '512 جيجابايت · تيتانيوم فضي',
+    category: 'phones',
+    price: 5299,
+    oldPrice: 5699,
+    rating: '4.8',
+    reviews: 96,
+    badge: 'offer',
+    image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-lilac',
+  },
+  {
+    id: 6,
+    name: 'Google Pixel 9 Pro',
+    nameAr: 'جوجل بكسل 9 برو',
+    detail: '256GB · Hazel',
+    detailAr: '256 جيجابايت · رمادي هادئ',
+    category: 'phones',
+    price: 3999,
+    rating: '4.7',
+    reviews: 61,
+    badge: 'new',
+    image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-peach',
+  },
+  {
+    id: 7,
+    name: 'Dell XPS 14',
+    nameAr: 'ديل XPS 14',
+    detail: 'Core Ultra 7 · 32GB · 1TB',
+    detailAr: 'معالج Ultra 7 · 32 جيجابايت · 1 تيرابايت',
+    category: 'laptops',
+    price: 7499,
+    oldPrice: 7999,
+    rating: '4.8',
+    reviews: 54,
+    badge: 'offer',
+    image: 'https://images.unsplash.com/photo-1593642702821-c8da6771f0c6?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-blue',
+  },
+  {
+    id: 8,
+    name: 'ASUS ROG Zephyrus',
+    nameAr: 'أسوس ROG زيفيروس',
+    detail: 'RTX 4070 · Ryzen 9',
+    detailAr: 'RTX 4070 · Ryzen 9',
+    category: 'laptops',
+    price: 8499,
+    rating: '4.9',
+    reviews: 47,
+    badge: 'best',
+    image: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-lilac',
+  },
+  {
+    id: 9,
+    name: 'Bose QuietComfort',
+    nameAr: 'بوز QuietComfort',
+    detail: 'Premium wireless comfort',
+    detailAr: 'راحة لاسلكية فاخرة',
+    category: 'audio',
+    price: 1199,
+    oldPrice: 1399,
+    rating: '4.7',
+    reviews: 188,
+    badge: 'offer',
+    image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-peach',
+  },
+  {
+    id: 10,
+    name: 'Marshall Major V',
+    nameAr: 'مارشال Major V',
+    detail: '100-hour wireless listening',
+    detailAr: '100 ساعة استماع لاسلكي',
+    category: 'audio',
+    price: 699,
+    rating: '4.6',
+    reviews: 92,
+    image: 'https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-green',
+  },
+  {
+    id: 11,
+    name: 'Samsung Galaxy Watch 7',
+    nameAr: 'سامسونج جالكسي Watch 7',
+    detail: '44mm · Sapphire Crystal',
+    detailAr: '44 ملم · زجاج ياقوتي',
+    category: 'wearables',
+    price: 1499,
+    oldPrice: 1699,
+    rating: '4.7',
+    reviews: 67,
+    badge: 'offer',
+    image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-blue',
+  },
+  {
+    id: 12,
+    name: 'Garmin Venu 3',
+    nameAr: 'جارمن Venu 3',
+    detail: 'Health · GPS · 14-day battery',
+    detailAr: 'صحة · GPS · بطارية 14 يوماً',
+    category: 'wearables',
+    price: 2199,
+    rating: '4.8',
+    reviews: 39,
+    badge: 'new',
+    image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=900&q=85',
+    tone: 'product-tone-lilac',
+  },
 ];
 
 const categoryIcons = {
@@ -438,6 +553,58 @@ function DashboardView({
         </header>
 
         <div className="dashboard-content">
+          {activeNav === 'orders' && (
+            <section className="dashboard-page-panel">
+              <div className="dashboard-page-heading">
+                <div><span>{isArabic ? 'متابعة مشترياتك' : 'Track your purchases'}</span><h1>{labels.orders}</h1></div>
+                <span className="dashboard-status-pill">{isArabic ? '2 طلبات نشطة' : '2 active orders'}</span>
+              </div>
+              <div className="dashboard-order-list">
+                {[
+                  { id: '#SP-1048', product: isArabic ? 'آيفون 16 برو' : 'iPhone 16 Pro', status: isArabic ? 'قيد التوصيل' : 'In delivery', date: isArabic ? 'الوصول المتوقع 26 ديسمبر' : 'Expected Dec 26', tone: 'purple' },
+                  { id: '#SP-1021', product: isArabic ? 'سماعات سوني' : 'Sony headphones', status: isArabic ? 'تم التسليم' : 'Delivered', date: isArabic ? 'تم التسليم 18 ديسمبر' : 'Delivered Dec 18', tone: 'green' },
+                ].map((order) => (
+                  <article className="dashboard-order-card" key={order.id}>
+                    <span className={`dashboard-order-icon ${order.tone}`}><PackageCheck size={20} /></span>
+                    <div><strong>{order.product}</strong><small>{order.id} · {order.date}</small></div>
+                    <span className={`dashboard-order-status ${order.tone}`}>{order.status}</span>
+                    <button type="button"><ChevronRight size={16} /></button>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          {activeNav === 'profile' && (
+            <section className="dashboard-page-panel">
+              <div className="dashboard-page-heading">
+                <div><span>{isArabic ? 'إعداداتك وبياناتك' : 'Your details and preferences'}</span><h1>{labels.profile}</h1></div>
+              </div>
+              <div className="dashboard-profile-grid">
+                <article className="dashboard-profile-card"><span className="profile-avatar large">S</span><div><strong>{isArabic ? 'مستخدم SPECOR' : 'SPECOR Member'}</strong><small>member@specor.com</small></div></article>
+                <article className="dashboard-profile-card"><UserRound size={20} /><div><strong>{isArabic ? 'معلومات الحساب' : 'Account information'}</strong><small>{isArabic ? 'الاسم والعنوان والاتصال' : 'Name, address and contact details'}</small></div></article>
+                <article className="dashboard-profile-card"><ShieldCheck size={20} /><div><strong>{isArabic ? 'الأمان والخصوصية' : 'Security and privacy'}</strong><small>{isArabic ? 'كلمة المرور والجلسات' : 'Password and sessions'}</small></div></article>
+              </div>
+            </section>
+          )}
+          {activeNav === 'compare' && (
+            <section className="dashboard-page-panel">
+              <div className="dashboard-page-heading">
+                <div><span>{isArabic ? 'شاهد الفرق بوضوح' : 'See the difference clearly'}</span><h1>{labels.compare}</h1></div>
+              </div>
+              <div className="dashboard-compare-grid">
+                {[products[0], products[4]].map((product) => (
+                  <article key={product.id} className="dashboard-compare-card">
+                    <img src={product.image} alt={isArabic ? product.nameAr : product.name} />
+                    <h3>{isArabic ? product.nameAr : product.name}</h3>
+                    <strong>{formatPrice(product.price, language)} {isArabic ? 'ر.س' : 'SAR'}</strong>
+                    <dl><div><dt>{isArabic ? 'التخزين' : 'Storage'}</dt><dd>{isArabic ? '256 جيجابايت' : '256GB'}</dd></div><div><dt>{isArabic ? 'الكاميرا' : 'Camera'}</dt><dd>{isArabic ? 'احترافي' : 'Pro'}</dd></div><div><dt>{isArabic ? 'التقييم' : 'Rating'}</dt><dd>{product.rating} / 5</dd></div></dl>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          {activeNav !== 'orders' && activeNav !== 'profile' && activeNav !== 'compare' && (
+          <>
           <section className="dashboard-hero">
             <div className="dashboard-hero-copy">
               <span className="dashboard-hero-kicker"><Sparkles size={14} />{labels.greeting}</span>
@@ -490,6 +657,8 @@ function DashboardView({
             </div>
           </section>
           <footer className="dashboard-footer"><span>{labels.recent}</span><button type="button" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Explore the storefront'}</button></footer>
+          </>
+          )}
         </div>
       </section>
 
@@ -525,6 +694,8 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [cartCount, setCartCount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [compared, setCompared] = useState<number[]>([]);
   const [toast, setToast] = useState('');
@@ -986,9 +1157,55 @@ export default function App() {
               <h3>{cartCount ? (isArabic ? 'اختيار رائع!' : 'Great choice!') : (isArabic ? 'سلتك جاهزة لاكتشافاتك.' : 'Your bag is ready for discovery.')}</h3>
               <p>{cartCount ? (isArabic ? `لديك ${formatPrice(cartCount, language)} منتجات في سلتك التجريبية.` : `You have ${cartCount} item${cartCount > 1 ? 's' : ''} in your demo bag.`) : t.cartEmpty}</p>
               <span className="drawer-demo-note"><CircleHelp size={14} />{t.cartDemo}</span>
-              <button type="button" className="button button-ink" onClick={() => setIsCartOpen(false)}>{t.heroAction}<ArrowRight size={16} /></button>
+              <button type="button" className="button button-ink" onClick={() => { setIsCartOpen(false); setIsCheckoutOpen(true); }}>{cartCount ? (isArabic ? 'متابعة الدفع' : 'Continue to checkout') : t.heroAction}<ArrowRight size={16} /></button>
             </div>
           </aside>
+        </div>
+      )}
+
+      {selectedProduct && (
+        <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}>
+          <section className="product-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
+            <button type="button" className="modal-close icon-button" onClick={() => setSelectedProduct(null)} aria-label={t.close}><X size={19} /></button>
+            <div className={`product-modal-image ${selectedProduct.tone}`}><img src={selectedProduct.image} alt={isArabic ? selectedProduct.nameAr : selectedProduct.name} /></div>
+            <div className="product-modal-copy">
+              <span className="eyebrow"><span className="eyebrow-dot" />{isArabic ? 'اختيار SPECOR' : 'A SPECOR pick'}</span>
+              <h2>{isArabic ? selectedProduct.nameAr : selectedProduct.name}</h2>
+              <p>{isArabic ? selectedProduct.detailAr : selectedProduct.detail}</p>
+              <div className="product-modal-rating"><Star size={15} fill="currentColor" /><b>{selectedProduct.rating}</b><span>{formatPrice(selectedProduct.reviews, language)} {t.reviews}</span></div>
+              <strong className="product-modal-price">{formatPrice(selectedProduct.price, language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong>
+              <div className="product-modal-actions">
+                <button type="button" className="button button-lime" onClick={() => { setCartCount((count) => count + 1); notify(t.demoToast); setSelectedProduct(null); }}><ShoppingBag size={16} />{t.addToCart}</button>
+                <button type="button" className="button product-modal-compare" onClick={() => { toggleCompare(selectedProduct.id); setSelectedProduct(null); }}><SlidersHorizontal size={16} />{t.compare}</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {isCheckoutOpen && (
+        <div className="modal-backdrop" onClick={() => setIsCheckoutOpen(false)}>
+          <section className="checkout-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
+            <div className="checkout-heading">
+              <div><span>{isArabic ? 'خطوة أخيرة بأمان' : 'One final secure step'}</span><h2>{isArabic ? 'إتمام الطلب' : 'Checkout'}</h2></div>
+              <button type="button" className="icon-button" onClick={() => setIsCheckoutOpen(false)} aria-label={t.close}><X size={19} /></button>
+            </div>
+            <div className="checkout-grid">
+              <div className="checkout-form">
+                <label>{isArabic ? 'الاسم الكامل' : 'Full name'}<input placeholder={isArabic ? 'اسم المستلم' : 'Recipient name'} /></label>
+                <label>{isArabic ? 'رقم الجوال' : 'Phone number'}<input placeholder="+966 5XX XXX XXXX" /></label>
+                <label>{isArabic ? 'عنوان التوصيل' : 'Delivery address'}<input placeholder={isArabic ? 'المدينة، الحي، الشارع' : 'City, district, street'} /></label>
+                <label>{isArabic ? 'طريقة الدفع' : 'Payment method'}<select defaultValue="card"><option value="card">{isArabic ? 'بطاقة بنكية' : 'Credit card'}</option><option value="cod">{isArabic ? 'الدفع عند الاستلام' : 'Cash on delivery'}</option></select></label>
+              </div>
+              <aside className="checkout-summary">
+                <h3>{isArabic ? 'ملخص الطلب' : 'Order summary'}</h3>
+                <div><span>{isArabic ? 'المنتجات' : 'Items'}</span><strong>{formatPrice(cartCount, language)}</strong></div>
+                <div><span>{isArabic ? 'التوصيل' : 'Delivery'}</span><strong>{isArabic ? 'مجاني' : 'Free'}</strong></div>
+                <div className="checkout-total"><span>{isArabic ? 'الإجمالي' : 'Total'}</span><strong>{cartCount ? formatPrice(cartCount * 4699, language) : '0'} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong></div>
+                <button type="button" className="button button-lime" onClick={() => { setIsCheckoutOpen(false); setCartCount(0); notify(isArabic ? 'تم تأكيد طلبك التجريبي!' : 'Your demo order is confirmed!'); }}>{isArabic ? 'تأكيد الطلب' : 'Place order'}<ArrowLeft size={16} /></button>
+              </aside>
+            </div>
+          </section>
         </div>
       )}
 
