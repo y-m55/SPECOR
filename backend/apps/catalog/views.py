@@ -33,6 +33,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
                 avg_rating=Avg("reviews__rating", filter=Q(reviews__status="approved")),
                 review_count=Count("reviews", filter=Q(reviews__status="approved"), distinct=True),
             )
+            .order_by("name_en")
             .distinct()
         )
 

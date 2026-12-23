@@ -1,6 +1,8 @@
 # Frontend
 
-The frontend is planned as a React + TypeScript + Tailwind CSS application.
+React + TypeScript + Tailwind CSS storefront. During local development, requests under
+`/api` are proxied to Django at `http://127.0.0.1:8000`; the storefront reads products
+from the PostgreSQL-backed catalog API and keeps preview data available if the API is offline.
 
 - `src/app/`: application entry point and global providers.
 - `src/features/`: feature-owned pages, API hooks, and components for authentication,

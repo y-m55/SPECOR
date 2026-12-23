@@ -25,6 +25,10 @@ class Review(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "product"], name="reviews_one_user_product"),
             models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "approved", "rejected"]),
+                name="reviews_status_valid",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(rating__gte=1, rating__lte=5), name="reviews_rating_1_to_5"
             ),
         ]

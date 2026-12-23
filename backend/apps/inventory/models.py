@@ -26,5 +26,9 @@ class InventoryMovement(models.Model):
             models.Index(fields=["variant", "-created_at"], name="inventory_variant_created_idx")
         ]
         constraints = [
-            models.CheckConstraint(condition=~models.Q(quantity_change=0), name="inventory_nonzero")
+            models.CheckConstraint(condition=~models.Q(quantity_change=0), name="inventory_nonzero"),
+            models.CheckConstraint(
+                condition=models.Q(reason__in=["restock", "sale", "return", "adjustment", "reservation", "release"]),
+                name="inventory_reason_valid",
+            ),
         ]

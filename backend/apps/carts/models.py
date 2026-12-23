@@ -13,9 +13,13 @@ class Cart(models.Model):
     class Meta:
         db_table = "carts"
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["active", "converted", "abandoned"]),
+                name="carts_status_valid",
+            ),
             models.UniqueConstraint(
                 fields=["user"], condition=models.Q(status="active"), name="carts_one_active_user"
-            )
+            ),
         ]
 
 

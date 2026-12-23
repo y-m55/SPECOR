@@ -1,3 +1,4 @@
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 
 
@@ -63,6 +64,13 @@ class Product(models.Model):
         indexes = [
             models.Index(fields=["category", "status"], name="products_category_status_idx"),
             models.Index(fields=["brand", "status"], name="products_brand_status_idx"),
+            GinIndex(fields=["specifications"], name="products_spec_gin_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["draft", "active", "archived"]),
+                name="products_status_valid",
+            )
         ]
 
     def __str__(self):
@@ -84,7 +92,10 @@ class ProductVariant(models.Model):
 
     class Meta:
         db_table = "product_variants"
-        indexes = [models.Index(fields=["product", "is_active"], name="variants_product_active_idx")]
+        indexes = [
+            models.Index(fields=["product", "is_active"], name="variants_product_active_idx"),
+            GinIndex(fields=["variant_attributes"], name="variants_attr_gin_idx"),
+        ]
         constraints = [
             models.CheckConstraint(condition=models.Q(price__gte=0), name="variant_price_nonnegative"),
             models.CheckConstraint(

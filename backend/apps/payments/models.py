@@ -21,6 +21,10 @@ class Payment(models.Model):
         db_table = "payments"
         indexes = [models.Index(fields=["order", "-created_at"], name="payments_order_created_idx")]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "succeeded", "failed", "refunded"]),
+                name="payments_status_valid",
+            ),
             models.UniqueConstraint(
                 fields=["provider", "idempotency_key"], name="payments_provider_idem_unique"
             ),

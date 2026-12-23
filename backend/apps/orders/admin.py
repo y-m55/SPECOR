@@ -1,3 +1,17 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Order, OrderItem
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    can_delete = False
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ["order_number", "user", "status", "total", "currency", "created_at"]
+    list_filter = ["status", "currency", "created_at"]
+    search_fields = ["order_number", "user__email", "shipping_name"]
+    inlines = [OrderItemInline]

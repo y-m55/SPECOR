@@ -10,6 +10,13 @@
 
 ## الإعداد والتشغيل في PowerShell
 
+إذا لم تكن قاعدة البيانات والدور موجودين، أنشئهما من pgAdmin Query Tool بعد الاتصال بمستخدم PostgreSQL إداري. اختر كلمة مرور قوية ولا تحفظها في Git:
+
+```sql
+CREATE ROLE specor_user WITH LOGIN PASSWORD 'ضع_كلمة_مرور_قوية_هنا';
+CREATE DATABASE specor OWNER specor_user;
+```
+
 أنشئ ملف `C:\SPECOR\.env` (لا ترفعه إلى Git) مع إعداد قاعدة البيانات:
 
 ```env

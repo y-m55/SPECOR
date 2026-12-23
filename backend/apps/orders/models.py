@@ -37,6 +37,10 @@ class Order(models.Model):
             models.Index(fields=["status", "-created_at"], name="orders_status_created_idx"),
         ]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]),
+                name="orders_status_valid",
+            ),
             models.CheckConstraint(condition=models.Q(subtotal__gte=0), name="orders_subtotal_nonnegative"),
             models.CheckConstraint(condition=models.Q(shipping_cost__gte=0), name="orders_shipping_nonnegative"),
             models.CheckConstraint(condition=models.Q(tax__gte=0), name="orders_tax_nonnegative"),

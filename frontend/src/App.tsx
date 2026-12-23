@@ -766,7 +766,7 @@ export default function App() {
           .includes(query);
       return matchesCategory && matchesSearch;
     });
-  }, [category, search]);
+  }, [category, products, search]);
 
   const notify = (message: string) => {
     setToast(message);

@@ -1,3 +1,10 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Review
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ["product", "user", "rating", "status", "created_at"]
+    list_filter = ["status", "rating", "created_at"]
+    search_fields = ["product__name_en", "product__name_ar", "user__email", "title"]
