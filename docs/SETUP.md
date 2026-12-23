@@ -1,37 +1,60 @@
 # إعداد بيئة التطوير المحلية
 
-## المتطلبات المتوفرة
+## المتطلبات المحلية
 
-- Python 3.11 مع بيئة افتراضية للمشروع في `backend/.venv`.
-- Django REST Framework وبقية حزم backend مثبتة داخل البيئة الافتراضية.
-- Node.js وnpm، وحزم React/TypeScript/Vite/Tailwind مثبتة داخل `frontend/node_modules`.
-- PostgreSQL 18 مثبت ويعمل كخدمة محلية.
+- Python 3.11 وبيئة `backend\.venv`.
+- Node.js/npm وحزم الواجهة في `frontend\node_modules`.
+- PostgreSQL 18، وقاعدة `specor` ودور `specor_user`.
 
-## تشغيل واجهة React
+لا تستخدم `docs/database/schema.sql` مع Django migrations. ملفات migrations هي مصدر إنشاء وتحديث الجداول.
 
-```powershell
-cd C:\SPECOR\frontend
-npm run dev
+## الإعداد والتشغيل في PowerShell
+
+أنشئ ملف `C:\SPECOR\.env` (لا ترفعه إلى Git) مع إعداد قاعدة البيانات:
+
+```env
+DJANGO_SECRET_KEY=ضع_قيمة_سرية_طويلة_هنا
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+DATABASE_URL=postgresql://specor_user:كلمة_المرور@localhost:5432/specor
+FRONTEND_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-يبني المشروع للتحقق من TypeScript وVite باستخدام:
+إذا احتوت كلمة المرور رموزاً خاصة، استخدم URL encoding في `DATABASE_URL`. لا ترسلها أو تحفظها في ملفات Git.
 
-```powershell
-npm run build
-```
-
-## استخدام بيئة Python
+جهّز القاعدة وأدخل منتجات العرض الأولية:
 
 ```powershell
 cd C:\SPECOR\backend
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_catalog
 ```
 
-حزم Django مثبتة، لكن ملفات مشروع Django مثل `manage.py` وإعدادات التشغيل وتطبيقات API لم تُنشأ بعد؛ لذلك لا يوجد أمر `runserver` جاهز حالياً.
+أنشئ حساب إدارة محلياً عند الحاجة:
 
-## PostgreSQL والذكاء الاصطناعي
+```powershell
+.\.venv\Scripts\python.exe manage.py createsuperuser
+```
 
-خدمة PostgreSQL المحلية متوفرة، لكن لم تُنشأ قاعدة بيانات أو بيانات اعتماد خاصة بـ SPECOR. اضبطها لاحقاً في `.env` المحلي بعد اختيار اسم المستخدم وكلمة المرور، ولا تضع الأسرار في Git.
+شغّل كل خدمة في نافذة PowerShell منفصلة:
 
-تم تثبيت `httpx` لطلبات HTTP العامة. لم تُثبت حزمة مزود ذكاء اصطناعي محدد لأن اختيار المزود ومفاتيح الوصول لم يُحددا بعد.
+```powershell
+# Backend: C:\SPECOR\backend
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+
+# Frontend: C:\SPECOR\frontend
+npm run dev
+```
+
+Vite يمرر `/api` إلى Django. روابط التحقق:
+
+- الصحة واتصال PostgreSQL: `http://127.0.0.1:8000/api/health/`
+- المنتجات: `http://127.0.0.1:8000/api/catalog/products/`
+- التصنيفات: `http://127.0.0.1:8000/api/catalog/categories/`
+- توثيق API: `http://127.0.0.1:8000/api/docs/`
+- إدارة Django: `http://127.0.0.1:8000/admin/`
+
+يمرر endpoint المنتجات معاملات `search`, `category`, `brand`, `min_price`, `max_price` و`page`.
+
+بوابة الدفع ومزود الذكاء الاصطناعي غير موصولين بعد؛ لا تضع مفاتيح مزودين قبل اختيار الخدمة المناسبة.

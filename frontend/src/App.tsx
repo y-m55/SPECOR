@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -57,7 +57,7 @@ type Product = {
   tone: string;
 };
 
-const products: Product[] = [
+const fallbackProducts: Product[] = [
   {
     id: 1,
     name: 'iPhone 16 Pro',
@@ -448,6 +448,54 @@ function formatPrice(price: number, language: Language) {
   return new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en-SA').format(price);
 }
 
+function useCatalog() {
+  const [products, setProducts] = useState(fallbackProducts);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/catalog/products/?page_size=100')
+      .then((response) => {
+        if (!response.ok) throw new Error(`Catalog request failed (${response.status}).`);
+        return response.json();
+      })
+      .then((payload: { results?: Array<Record<string, unknown>> }) => {
+        if (!active || !Array.isArray(payload.results)) return;
+        const catalog = payload.results.flatMap((item): Product[] => {
+          const variants = item.variants as Array<Record<string, unknown>> | undefined;
+          const variant = variants?.find((entry) => entry.is_active !== false) ?? variants?.[0];
+          const category = item.category as Record<string, unknown> | undefined;
+          if (!variant || typeof item.id !== 'number' || typeof item.name_en !== 'string') return [];
+          const categoryName = category?.slug;
+          if (categoryName !== 'phones' && categoryName !== 'laptops' && categoryName !== 'audio' && categoryName !== 'wearables') return [];
+          const imageList = item.images as Array<Record<string, unknown>> | undefined;
+          const image = imageList?.find((entry) => entry.is_primary) ?? imageList?.[0];
+          return [{
+            id: item.id,
+            name: item.name_en,
+            nameAr: typeof item.name_ar === 'string' ? item.name_ar : item.name_en,
+            detail: typeof variant.variant_name === 'string' ? variant.variant_name : '',
+            detailAr: typeof item.description_ar === 'string' ? item.description_ar : '',
+            category: categoryName,
+            price: Number(variant.price),
+            oldPrice: variant.compare_at_price ? Number(variant.compare_at_price) : undefined,
+            rating: typeof item.rating === 'number' ? item.rating.toFixed(1) : '—',
+            reviews: typeof item.reviews_count === 'number' ? item.reviews_count : 0,
+            badge: variant.compare_at_price ? 'offer' : undefined,
+            image: typeof image?.image_url === 'string' ? image.image_url : '',
+            tone: 'product-tone-lilac',
+          }];
+        });
+        if (catalog.length) setProducts(catalog);
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load SPECOR catalog from the API; keeping local preview data.', error);
+      });
+    return () => { active = false; };
+  }, []);
+
+  return products;
+}
+
 function DashboardView({
   isArabic,
   onBack,
@@ -457,6 +505,7 @@ function DashboardView({
   onBack: () => void;
   onToggleLanguage: () => void;
 }) {
+  const products = useCatalog();
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
   const [activeNav, setActiveNav] = useState('home');
@@ -688,6 +737,7 @@ function DashboardView({
 }
 
 export default function App() {
+  const products = useCatalog();
   const [language, setLanguage] = useState<Language>('ar');
   const [view, setView] = useState<'store' | 'dashboard'>('store');
   const [category, setCategory] = useState<CategoryId>('all');
