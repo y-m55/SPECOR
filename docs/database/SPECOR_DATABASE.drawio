@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-09T02:05:00.000Z" agent="SPECOR" version="24.7.17" type="device">
+  <diagram id="specor-complete-erd" name="SPECOR - مخطط قاعدة البيانات الكامل">
+    <mxGraphModel dx="2880" dy="2050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2880" pageHeight="2050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="panel_identity" value="&lt;div style=&quot;font-family:Arial;font-size:17px;font-weight:bold;color:#6D28D9;text-align:center&quot;&gt;الحسابات والصلاحيات&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;spacingTop=10;fillColor=#FAF7FF;strokeColor=#DDD6FE;strokeWidth=2;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="35" y="145" width="1085" height="1790" as="geometry" />
+        </mxCell>
+        <mxCell id="panel_catalog" value="&lt;div style=&quot;font-family:Arial;font-size:17px;font-weight:bold;color:#1D4ED8;text-align:center&quot;&gt;الكتالوج والمخزون&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;spacingTop=10;fillColor=#F5F9FF;strokeColor=#BFDBFE;strokeWidth=2;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="145" width="830" height="1790" as="geometry" />
+        </mxCell>
+        <mxCell id="panel_commerce" value="&lt;div style=&quot;font-family:Arial;font-size:17px;font-weight:bold;color:#047857;text-align:center&quot;&gt;التجارة والطلبات&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=top;spacingTop=10;fillColor=#F3FCF8;strokeColor=#A7F3D0;strokeWidth=2;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="145" width="850" height="1790" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;div style=&quot;font-family:Arial;font-size:25px;font-weight:bold;color:#0f172a&quot;&gt;SPECOR | مخطط الكيانات والعلاقات&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="22" width="1700" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;div style=&quot;font-family:Arial;font-size:13px;color:#334155&quot;&gt;PK مفتاح أساسي　 ·　 FK مفتاح أجنبي　 ·　 1:N واحد إلى متعدد　 ·　 اتجاه العلاقة من الجدول الأب إلى الجدول التابع&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="75" width="1850" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="e100" value="1:N | FK: group_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t5" target="t6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e101" value="1:N | FK: group_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t5" target="t10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="1190" />
+              <mxPoint x="400" y="1580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e102" value="1:N | FK: permission_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t9" target="t7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1145" y="1580" />
+              <mxPoint x="1145" y="1880" />
+              <mxPoint x="400" y="1880" />
+              <mxPoint x="400" y="1580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e103" value="1:N | FK: permission_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t9" target="t10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e104" value="1:N | FK: brand_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t12" target="t13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e105" value="1:N | FK: cart_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t17" target="t18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e106" value="1:N | FK: category_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t11" target="t13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e107" value="1:N | FK: content_type_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t8" target="t9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e108" value="1:0..1 | FK: order_item_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t20" target="t22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2410" y="900" />
+              <mxPoint x="2390" y="900" />
+              <mxPoint x="2390" y="1480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e109" value="1:N | FK: order_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t19" target="t20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e110" value="1:N | FK: order_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t19" target="t21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e111" value="1:N | FK: variant_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="t14" target="t18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1945" y="1000" />
+              <mxPoint x="1945" y="245" />
+              <mxPoint x="2610" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e112" value="1:N | FK: variant_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t14" target="t16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1550" y="1000" />
+              <mxPoint x="1550" y="1450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e113" value="1:N | FK: variant_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t14" target="t20">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1945" y="1000" />
+              <mxPoint x="1945" y="1980" />
+              <mxPoint x="2820" y="1980" />
+              <mxPoint x="2820" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e114" value="1:N | FK: variant_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t14" target="t15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e115" value="1:N | FK: product_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="t13" target="t15">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1945" y="620" />
+              <mxPoint x="1945" y="1400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e116" value="1:N | FK: product_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t13" target="t14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e117" value="1:N | FK: product_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t13" target="t22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1945" y="620" />
+              <mxPoint x="1945" y="1480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e118" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="420" />
+              <mxPoint x="400" y="1180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e119" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="45" y="420" />
+              <mxPoint x="45" y="1600" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e120" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t1" target="t2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e121" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" edge="1" parent="1" source="t1" target="t17">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="245" />
+              <mxPoint x="2180" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e122" value="1:N | FK: created_by_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="35" y="430" />
+              <mxPoint x="35" y="1970" />
+              <mxPoint x="1150" y="1970" />
+              <mxPoint x="1150" y="1450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e123" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e124" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="420" />
+              <mxPoint x="400" y="1900" />
+              <mxPoint x="1990" y="1900" />
+              <mxPoint x="1990" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e125" value="1:N | FK: user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.6;endArrow=block;endFill=1;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1" target="t22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="35" y="430" />
+              <mxPoint x="35" y="1940" />
+              <mxPoint x="1990" y="1940" />
+              <mxPoint x="1990" y="1480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t1" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;users&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;email UNIQUE&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;password&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_active&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_staff&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_superuser&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="70" y="330" width="320" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;addresses&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;label&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;recipient_name&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;city&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;street_address&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_default&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="70" y="700" width="320" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;login_history&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id NULL&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;attempted_email&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;event_type&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;ip_address&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;user_agent&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;created_at&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="430" y="330" width="320" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;django_session&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK session_key&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;session_data&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;expire_date&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;Django-managed; no direct user FK&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="430" y="700" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t5" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;auth_group&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name UNIQUE (role)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1100" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t6" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;accounts_user_groups&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK group_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(user_id, group_id)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="430" y="1100" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t7" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;accounts_user_user_permissions&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK permission_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(user_id, permission_id)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1480" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;django_content_type&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;app_label&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;model&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(app_label, model)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1100" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;auth_permission&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK content_type_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;codename&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(content_type_id, codename)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1480" width="320" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#7C3AED;padding:8px 6px;text-align:center&quot;&gt;auth_group_permissions&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK group_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK permission_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(group_id, permission_id)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="430" y="1480" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t11" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;categories&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK parent_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name_ar&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name_en&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;slug UNIQUE&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_active&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="330" width="320" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;brands&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name_ar&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;name_en&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;slug UNIQUE&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;logo_url&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_active&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="700" width="320" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="t13" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;products&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;راجع جدول products في الصفحة المناسبة&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="500" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t14" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;product_variants&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;راجع جدول product_variants في الصفحة المناسبة&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="900" width="320" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t15" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;product_images&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK product_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK variant_id NULL&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;image_url&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;sort_order&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;is_primary&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="1310" width="320" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="t16" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#2563EB;padding:8px 6px;text-align:center&quot;&gt;inventory_movements&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK variant_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;quantity_change&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;reason&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;reference&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK created_by_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;created_at&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="1360" width="320" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="t17" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;carts&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;status&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;created_at&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;updated_at&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2020" y="330" width="320" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="t18" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;cart_items&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK cart_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK variant_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;quantity&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(cart_id, variant_id)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2450" y="330" width="320" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="t19" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;orders&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;order_number UNIQUE&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id NULL&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;status&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;currency&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;subtotal/shipping/tax/discount/total&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;shipping snapshot&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2020" y="800" width="320" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="t20" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;order_items&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK order_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK variant_id NULL&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;product_name snapshot&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;sku snapshot&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;unit_price&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;quantity&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;line_total&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2450" y="800" width="320" height="228" as="geometry" />
+        </mxCell>
+        <mxCell id="t21" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;payments&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK order_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;provider&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;provider_reference&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;amount&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;currency&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;status&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2450" y="1260" width="320" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="t22" value="&lt;div&gt;&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;color:#ffffff;background-color:#059669;padding:8px 6px;text-align:center&quot;&gt;reviews&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;PK id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK user_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK product_id&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;FK order_item_id NULL&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;rating 1..5&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;status&lt;/div&gt;&lt;div style=&quot;font-family:Arial;font-size:11px;color:#1f2937;padding:3px 6px;border-top:1px solid #e2e8f0;background-color:#ffffff&quot;&gt;UNIQUE(user_id, product_id)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#047857;strokeWidth=2;spacing=0;shadow=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="2020" y="1390" width="320" height="206" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
