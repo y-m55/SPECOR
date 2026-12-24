@@ -1,9 +1,16 @@
 from django.db.models import Avg, Count, Q
 from django_filters import rest_framework as filters
 from rest_framework import viewsets
+from rest_framework.pagination import PageNumberPagination
 
 from .models import Brand, Category, Product
 from .serializers import BrandSerializer, CategorySerializer, ProductSerializer
+
+
+class ProductPagination(PageNumberPagination):
+    page_size = 100
+    page_size_query_param = "page_size"
+    max_page_size = 100
 
 
 class ProductFilter(filters.FilterSet):
@@ -20,6 +27,7 @@ class ProductFilter(filters.FilterSet):
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ProductSerializer
     filterset_class = ProductFilter
+    pagination_class = ProductPagination
     search_fields = ["name_ar", "name_en", "description_ar", "description_en", "model_number"]
     ordering_fields = ["name_ar", "name_en", "created_at"]
     lookup_field = "slug"

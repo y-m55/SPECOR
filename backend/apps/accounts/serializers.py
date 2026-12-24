@@ -3,7 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
 from rest_framework import serializers
 
-from .models import User
+from .models import Address, User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -51,3 +51,18 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "email", "first_name", "last_name", "phone", "date_joined", "is_staff"]
         read_only_fields = fields
+
+
+class ProfileUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "phone"]
+
+
+class AddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Address
+        fields = [
+            "id", "label", "recipient_name", "phone", "country",
+            "city", "area", "street_address", "building_details", "is_default",
+        ]
