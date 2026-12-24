@@ -6,7 +6,10 @@ from .models import Brand, Category, Product, ProductImage, ProductVariant
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ["id", "name_ar", "name_en", "slug", "description_ar", "description_en", "parent"]
+        fields = [
+            "id", "name_ar", "name_en", "slug", "description_ar", "description_en",
+            "parent", "sort_order",
+        ]
 
 
 class BrandSerializer(serializers.ModelSerializer):
@@ -27,9 +30,16 @@ class ProductVariantSerializer(serializers.ModelSerializer):
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = ProductImage
         fields = ["id", "image_url", "alt_ar", "alt_en", "sort_order", "is_primary"]
+
+    def get_image_url(self, image):
+        if image.image_file:
+            return image.image_file.url
+        return image.image_url
 
 
 class ProductSerializer(serializers.ModelSerializer):

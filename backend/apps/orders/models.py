@@ -13,6 +13,11 @@ class Order(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="orders"
     )
     status = models.CharField(max_length=20, choices=STATUSES, default="pending")
+    payment_method = models.CharField(
+        max_length=32,
+        choices=[("cash_on_delivery", "Cash on delivery")],
+        default="cash_on_delivery",
+    )
     currency = models.CharField(max_length=3, default="SAR")
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     shipping_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)

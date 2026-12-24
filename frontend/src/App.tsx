@@ -15,7 +15,6 @@ import {
   CircleHelp,
   Heart,
   Headphones,
-  Gamepad2,
   Grid2X2,
   Laptop,
   LogOut,
@@ -31,7 +30,6 @@ import {
   Smartphone,
   Star,
   Truck,
-  Tablet,
   UserRound,
   Watch,
   X,
@@ -39,15 +37,25 @@ import {
 } from 'lucide-react';
 
 type Language = 'ar' | 'en';
-type CategoryId = 'all' | 'phones' | 'laptops' | 'audio' | 'wearables';
+type CategoryId = 'all' | string;
+type StoreCategory = {
+  id: number;
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  description_ar: string;
+  description_en: string;
+  sort_order?: number;
+};
 
 type Product = {
   id: number;
+  variantId?: number;
   name: string;
   nameAr: string;
   detail: string;
   detailAr: string;
-  category: Exclude<CategoryId, 'all'>;
+  category: string;
   price: number;
   oldPrice?: number;
   rating: string;
@@ -55,6 +63,43 @@ type Product = {
   badge?: 'new' | 'best' | 'offer';
   image: string;
   tone: string;
+};
+
+type ApiUser = {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_staff: boolean;
+};
+
+type ApiCartItem = {
+  id: number;
+  variant: number;
+  sku: string;
+  variant_name: string;
+  product: { name_ar: string; name_en: string; images: Array<{ image_url: string }> };
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+  available_quantity: number;
+};
+
+type ApiCart = {
+  id: number;
+  item_count: number;
+  subtotal: string;
+  items: ApiCartItem[];
+};
+
+type ApiOrder = {
+  id: number;
+  order_number: string;
+  status: string;
+  total: string;
+  currency: string;
+  created_at: string;
+  items: Array<{ product_name: string; quantity: number }>;
 };
 
 const fallbackProducts: Product[] = [
@@ -236,12 +281,22 @@ const fallbackProducts: Product[] = [
   },
 ];
 
-const categoryIcons = {
-  phones: Smartphone,
-  laptops: Laptop,
-  audio: Headphones,
-  wearables: Watch,
-};
+function iconForCategory(slug: string) {
+  switch (slug) {
+    case 'phones': return Smartphone;
+    case 'laptops': return Laptop;
+    case 'audio': return Headphones;
+    case 'wearables': return Watch;
+    default: return Grid2X2;
+  }
+}
+
+const fallbackCategories: StoreCategory[] = [
+  { id: 1, slug: 'phones', name_ar: 'الجوالات', name_en: 'Phones', description_ar: 'تواصل بلا حدود', description_en: 'Stay connected' },
+  { id: 2, slug: 'laptops', name_ar: 'اللابتوبات', name_en: 'Laptops', description_ar: 'أنجز أكثر، أينما كنت', description_en: 'Make room for more' },
+  { id: 3, slug: 'audio', name_ar: 'الصوتيات', name_en: 'Audio', description_ar: 'عِش كل نغمة', description_en: 'Feel every note' },
+  { id: 4, slug: 'wearables', name_ar: 'الأجهزة الذكية', name_en: 'Wearables', description_ar: 'رفيق يومك', description_en: 'Your everyday companion' },
+];
 
 const copy = {
   ar: {
@@ -466,11 +521,12 @@ function useCatalog() {
           const category = item.category as Record<string, unknown> | undefined;
           if (!variant || typeof item.id !== 'number' || typeof item.name_en !== 'string') return [];
           const categoryName = category?.slug;
-          if (categoryName !== 'phones' && categoryName !== 'laptops' && categoryName !== 'audio' && categoryName !== 'wearables') return [];
+          if (typeof categoryName !== 'string') return [];
           const imageList = item.images as Array<Record<string, unknown>> | undefined;
           const image = imageList?.find((entry) => entry.is_primary) ?? imageList?.[0];
           return [{
             id: item.id,
+            variantId: typeof variant.id === 'number' ? variant.id : undefined,
             name: item.name_en,
             nameAr: typeof item.name_ar === 'string' ? item.name_ar : item.name_en,
             detail: typeof variant.variant_name === 'string' ? variant.variant_name : '',
@@ -496,27 +552,79 @@ function useCatalog() {
   return products;
 }
 
+function useCategories() {
+  const [categories, setCategories] = useState(fallbackCategories);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/catalog/categories/')
+      .then((response) => {
+        if (!response.ok) throw new Error(`Category request failed (${response.status}).`);
+        return response.json() as Promise<StoreCategory[]>;
+      })
+      .then((data) => {
+        const valid = data.filter((category) =>
+          typeof category.slug === 'string'
+          && typeof category.name_ar === 'string'
+          && typeof category.name_en === 'string'
+        );
+        const preferredOrder = ['phones', 'laptops', 'audio', 'wearables'];
+        const hasCustomOrder = valid.some((category) => (category.sort_order || 0) !== 0);
+        valid.sort((left, right) => {
+          const sortDifference = (left.sort_order || 0) - (right.sort_order || 0);
+          if (hasCustomOrder && sortDifference) return sortDifference;
+          const leftPreferred = preferredOrder.indexOf(left.slug);
+          const rightPreferred = preferredOrder.indexOf(right.slug);
+          const leftRank = leftPreferred === -1 ? Number.MAX_SAFE_INTEGER : leftPreferred;
+          const rightRank = rightPreferred === -1 ? Number.MAX_SAFE_INTEGER : rightPreferred;
+          return leftRank - rightRank || left.name_en.localeCompare(right.name_en);
+        });
+        if (active && valid.length) setCategories(valid);
+      })
+      .catch((error: unknown) => console.error('Unable to load SPECOR categories; keeping local categories.', error));
+    return () => { active = false; };
+  }, []);
+  return categories;
+}
+
 function DashboardView({
   isArabic,
+  user,
+  storeCategories,
+  cartCount,
   onBack,
+  onLogout,
+  onOpenCart,
+  onOpenAdmin,
+  onOpenCategory,
+  onAddToCart,
   onToggleLanguage,
 }: {
   isArabic: boolean;
+  user: ApiUser;
+  storeCategories: StoreCategory[];
+  cartCount: number;
   onBack: () => void;
+  onLogout: () => void;
+  onOpenCart: () => void;
+  onOpenAdmin: () => void;
+  onOpenCategory: (category: Exclude<CategoryId, 'all'>) => void;
+  onAddToCart: (product: Product) => void;
   onToggleLanguage: () => void;
 }) {
   const products = useCatalog();
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
   const [activeNav, setActiveNav] = useState('home');
-  const [cartCount, setCartCount] = useState(0);
   const [prompt, setPrompt] = useState('');
   const [question, setQuestion] = useState('');
+  const [orders, setOrders] = useState<ApiOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
   const language: Language = isArabic ? 'ar' : 'en';
   const labels = isArabic
     ? {
         home: 'الرئيسية', categories: 'الفئات', deals: 'العروض', compare: 'المقارنة',
-        orders: 'طلباتي', profile: 'حسابي', logout: 'العودة للمتجر',
+        orders: 'طلباتي', profile: 'حسابي', admin: 'إدارة المتجر', logout: 'تسجيل الخروج',
         search: 'ابحث عن المنتجات...', greeting: 'مرحباً بك في SPECOR',
         heroTitle: 'لابتوبات فاخرة<br />لكل احتياج', heroText: 'قوة. أداء. حرية.',
         shop: 'تسوّق اللابتوبات', categoriesTitle: 'تسوّق حسب الفئة',
@@ -530,7 +638,7 @@ function DashboardView({
       }
     : {
         home: 'Home', categories: 'Categories', deals: 'Deals', compare: 'Compare',
-        orders: 'My Orders', profile: 'Profile', logout: 'Back to store',
+        orders: 'My Orders', profile: 'Profile', admin: 'Store admin', logout: 'Sign out',
         search: 'Search for products...', greeting: 'Welcome to SPECOR',
         heroTitle: 'Premium laptops<br />for every need', heroText: 'Power. Performance. Freedom.',
         shop: 'Shop laptops', categoriesTitle: 'Shop by category',
@@ -542,20 +650,36 @@ function DashboardView({
         answer: 'Great choice! Tell me your budget and priorities, and I’ll help you compare the right options.',
         recent: 'Handpicked for you', cart: 'Bag', greetingSmall: 'Technology, closer to you.',
       };
+  useEffect(() => {
+    if (activeNav !== 'orders') return;
+    let active = true;
+    setOrdersLoading(true);
+    setOrdersError('');
+    fetch('/api/orders/')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(isArabic ? 'تعذر تحميل الطلبات.' : 'Unable to load your orders.');
+        return response.json() as Promise<{ results?: ApiOrder[] }>;
+      })
+      .then((data) => { if (active) setOrders(data.results || []); })
+      .catch((error: unknown) => {
+        if (active) setOrdersError(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل الطلبات.' : 'Unable to load your orders.'));
+      })
+      .finally(() => { if (active) setOrdersLoading(false); });
+    return () => { active = false; };
+  }, [activeNav, isArabic]);
   const visibleProducts = products.filter((product) => {
     const matchesCategory = category === 'all' || product.category === category;
     const query = search.trim().toLocaleLowerCase();
     const matchesSearch = !query || `${product.name} ${product.nameAr}`.toLocaleLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
-  const categories = [
-    { id: 'laptops' as const, title: isArabic ? 'لابتوبات' : 'Laptops', icon: Laptop, image: products[1].image },
-    { id: 'phones' as const, title: isArabic ? 'جوالات' : 'Smartphones', icon: Smartphone, image: products[0].image },
-    { id: 'phones' as const, title: isArabic ? 'أجهزة لوحية' : 'Tablets', icon: Tablet, image: products[0].image },
-    { id: 'audio' as const, title: isArabic ? 'إكسسوارات' : 'Accessories', icon: Headphones, image: products[2].image },
-    { id: 'audio' as const, title: isArabic ? 'ألعاب' : 'Gaming', icon: Gamepad2, image: products[2].image },
-    { id: 'wearables' as const, title: isArabic ? 'شبكات' : 'Wearables', icon: Watch, image: products[3].image },
-  ];
+  const activeOrderCount = orders.filter((order) => !['delivered', 'cancelled'].includes(order.status)).length;
+  const categories = storeCategories.map((item) => ({
+    id: item.slug,
+    title: isArabic ? item.name_ar : item.name_en,
+    icon: iconForCategory(item.slug),
+    image: products.find((product) => product.category === item.slug)?.image || products[0].image,
+  }));
   const sidebarItems = [
     { id: 'home', title: labels.home, icon: Laptop, action: () => { setActiveNav('home'); setCategory('all'); } },
     { id: 'categories', title: labels.categories, icon: Grid2X2, action: () => { setActiveNav('categories'); document.getElementById('dashboard-categories')?.scrollIntoView({ behavior: 'smooth' }); } },
@@ -563,6 +687,7 @@ function DashboardView({
     { id: 'compare', title: labels.compare, icon: SlidersHorizontal, action: () => { setActiveNav('compare'); setCategory('all'); } },
     { id: 'orders', title: labels.orders, icon: PackageCheck, action: () => setActiveNav('orders') },
     { id: 'profile', title: labels.profile, icon: UserRound, action: () => setActiveNav('profile') },
+    ...(user.is_staff ? [{ id: 'admin', title: labels.admin, icon: ShieldCheck, action: onOpenAdmin }] : []),
   ];
 
   return (
@@ -578,7 +703,7 @@ function DashboardView({
             </button>
           ))}
         </nav>
-        <button type="button" className="dashboard-logout" onClick={onBack}>
+        <button type="button" className="dashboard-logout" onClick={onLogout}>
           <LogOut size={18} /><span>{labels.logout}</span>
         </button>
         <div className="sidebar-bottom-note"><Sparkles size={15} />{labels.greetingSmall}</div>
@@ -595,6 +720,9 @@ function DashboardView({
             <button type="button" className="dashboard-icon-button notification-button" aria-label={isArabic ? 'الإشعارات' : 'Notifications'}>
               <Bell size={20} /><span className="notification-dot" />
             </button>
+            <button type="button" className="dashboard-icon-button" onClick={onOpenCart} aria-label={labels.cart}>
+              <ShoppingBag size={18} />{cartCount > 0 && <span className="dashboard-cart-count">{cartCount}</span>}
+            </button>
             <button type="button" className="dashboard-profile" aria-label={labels.profile}>
               <span className="profile-avatar">S</span>
             </button>
@@ -606,20 +734,27 @@ function DashboardView({
             <section className="dashboard-page-panel">
               <div className="dashboard-page-heading">
                 <div><span>{isArabic ? 'متابعة مشترياتك' : 'Track your purchases'}</span><h1>{labels.orders}</h1></div>
-                <span className="dashboard-status-pill">{isArabic ? '2 طلبات نشطة' : '2 active orders'}</span>
+                <span className="dashboard-status-pill">{ordersLoading ? (isArabic ? 'جارٍ التحديث...' : 'Loading...') : isArabic ? `${activeOrderCount} طلبات نشطة` : `${activeOrderCount} active orders`}</span>
               </div>
               <div className="dashboard-order-list">
-                {[
-                  { id: '#SP-1048', product: isArabic ? 'آيفون 16 برو' : 'iPhone 16 Pro', status: isArabic ? 'قيد التوصيل' : 'In delivery', date: isArabic ? 'الوصول المتوقع 26 ديسمبر' : 'Expected Dec 26', tone: 'purple' },
-                  { id: '#SP-1021', product: isArabic ? 'سماعات سوني' : 'Sony headphones', status: isArabic ? 'تم التسليم' : 'Delivered', date: isArabic ? 'تم التسليم 18 ديسمبر' : 'Delivered Dec 18', tone: 'green' },
-                ].map((order) => (
+                {ordersLoading && <p className="dashboard-order-empty">{isArabic ? 'جارٍ تحميل الطلبات...' : 'Loading orders...'}</p>}
+                {ordersError && <p className="dashboard-order-empty dashboard-order-error">{ordersError}</p>}
+                {!ordersLoading && !ordersError && orders.length === 0 && <p className="dashboard-order-empty">{isArabic ? 'لا توجد طلبات بعد. ستجد طلباتك هنا بعد إتمام الشراء.' : 'No orders yet. Your purchases will appear here.'}</p>}
+                {!ordersLoading && orders.map((order) => {
+                  const tone = order.status === 'delivered' ? 'green' : order.status === 'cancelled' ? 'red' : 'purple';
+                  const statusLabel = isArabic
+                    ? ({ pending: 'بانتظار التأكيد', confirmed: 'تم التأكيد', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' }[order.status] || order.status)
+                    : order.status.charAt(0).toUpperCase() + order.status.slice(1);
+                  const productName = order.items[0]?.product_name || order.order_number;
+                  return (
                   <article className="dashboard-order-card" key={order.id}>
-                    <span className={`dashboard-order-icon ${order.tone}`}><PackageCheck size={20} /></span>
-                    <div><strong>{order.product}</strong><small>{order.id} · {order.date}</small></div>
-                    <span className={`dashboard-order-status ${order.tone}`}>{order.status}</span>
+                    <span className={`dashboard-order-icon ${tone}`}><PackageCheck size={20} /></span>
+                    <div><strong>{productName}{order.items.length > 1 ? ` + ${order.items.length - 1}` : ''}</strong><small>{order.order_number} · {new Date(order.created_at).toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US')}</small></div>
+                    <span className={`dashboard-order-status ${tone}`}>{statusLabel}</span>
                     <button type="button"><ChevronRight size={16} /></button>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}
@@ -629,7 +764,7 @@ function DashboardView({
                 <div><span>{isArabic ? 'إعداداتك وبياناتك' : 'Your details and preferences'}</span><h1>{labels.profile}</h1></div>
               </div>
               <div className="dashboard-profile-grid">
-                <article className="dashboard-profile-card"><span className="profile-avatar large">S</span><div><strong>{isArabic ? 'مستخدم SPECOR' : 'SPECOR Member'}</strong><small>member@specor.com</small></div></article>
+                <article className="dashboard-profile-card"><span className="profile-avatar large">{(user.first_name || user.email).slice(0, 1).toUpperCase()}</span><div><strong>{user.first_name || user.email}</strong><small>{user.email}</small></div></article>
                 <article className="dashboard-profile-card"><UserRound size={20} /><div><strong>{isArabic ? 'معلومات الحساب' : 'Account information'}</strong><small>{isArabic ? 'الاسم والعنوان والاتصال' : 'Name, address and contact details'}</small></div></article>
                 <article className="dashboard-profile-card"><ShieldCheck size={20} /><div><strong>{isArabic ? 'الأمان والخصوصية' : 'Security and privacy'}</strong><small>{isArabic ? 'كلمة المرور والجلسات' : 'Password and sessions'}</small></div></article>
               </div>
@@ -671,8 +806,8 @@ function DashboardView({
           <section className="dashboard-categories" id="dashboard-categories">
             <div className="dashboard-section-heading"><h2>{labels.categoriesTitle}</h2><button type="button" onClick={() => { setCategory('all'); setSearch(''); }}>{labels.viewAll}<ChevronRight size={15} /></button></div>
             <div className="dashboard-category-grid">
-              {categories.map(({ title, icon: Icon, image }, index) => (
-                <button key={`${title}-${index}`} type="button" className="dashboard-category-card" onClick={() => { setCategory(categories[index].id); setActiveNav('categories'); }}>
+              {categories.map(({ id, title, icon: Icon, image }) => (
+                <button key={id} type="button" className="dashboard-category-card" onClick={() => onOpenCategory(id)}>
                   <span className="dashboard-category-image"><img src={image} alt="" loading="lazy" /><Icon size={17} /></span>
                   <span>{title}</span>
                 </button>
@@ -698,7 +833,7 @@ function DashboardView({
                     <h3>{isArabic ? product.nameAr : product.name}</h3>
                     <div className="dashboard-product-bottom">
                       <strong>{formatPrice(product.price, language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong>
-                      <button type="button" onClick={() => setCartCount((count) => count + 1)} aria-label={labels.add}><ShoppingBag size={16} />{cartCount > 0 ? cartCount : ''}</button>
+                      <button type="button" onClick={() => onAddToCart(product)} aria-label={labels.add}><ShoppingBag size={16} /></button>
                     </div>
                   </div>
                 </article>
@@ -736,13 +871,250 @@ function DashboardView({
   );
 }
 
+function CategoryPageView({
+  isArabic,
+  categoryId,
+  products,
+  storeCategories,
+  cartCount,
+  onBack,
+  onOpenCategory,
+  onToggleLanguage,
+  onOpenCart,
+  onAddToCart,
+}: {
+  isArabic: boolean;
+  categoryId: Exclude<CategoryId, 'all'>;
+  products: Product[];
+  storeCategories: StoreCategory[];
+  cartCount: number;
+  onBack: () => void;
+  onOpenCategory: (category: Exclude<CategoryId, 'all'>) => void;
+  onToggleLanguage: () => void;
+  onOpenCart: () => void;
+  onAddToCart: (product: Product) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const language: Language = isArabic ? 'ar' : 'en';
+  const activeCategory = storeCategories.find((item) => item.slug === categoryId);
+  const Icon = activeCategory ? iconForCategory(activeCategory.slug) : Grid2X2;
+  const filteredProducts = activeCategory ? products.filter((product) => {
+    const text = `${product.name} ${product.nameAr} ${product.detail} ${product.detailAr}`.toLocaleLowerCase();
+    return product.category === categoryId && (!query.trim() || text.includes(query.trim().toLocaleLowerCase()));
+  }) : [];
+
+  return (
+    <main className="category-page" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
+      <header className="category-page-header">
+        <button type="button" className="category-page-brand" onClick={onBack} aria-label={isArabic ? 'العودة للمتجر' : 'Back to store'}>
+          <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
+        </button>
+        <div className="category-page-actions">
+          <button type="button" className="language-toggle" onClick={onToggleLanguage}>{isArabic ? 'English' : 'العربية'}</button>
+          <button type="button" className="bag-button icon-button" onClick={onOpenCart} aria-label={isArabic ? 'السلة' : 'Cart'}>
+            <ShoppingBag size={19} /><span className="bag-label">{isArabic ? 'السلة' : 'Cart'}</span>
+            {cartCount > 0 && <span className="bag-count">{cartCount}</span>}
+          </button>
+        </div>
+      </header>
+      <section className="category-page-content">
+        <button type="button" className="category-page-back" onClick={onBack}>
+          {isArabic ? <ArrowRight size={16} /> : <ArrowLeft size={16} />}
+          {isArabic ? 'العودة إلى المتجر' : 'Back to store'}
+        </button>
+        <div className="category-page-hero">
+          <span className="category-page-hero-icon"><Icon size={28} /></span>
+          <div>
+            <p className="eyebrow"><span className="eyebrow-dot" />{isArabic ? 'تسوّق حسب الفئة' : 'SHOP BY CATEGORY'}</p>
+            <h1>{activeCategory ? (isArabic ? activeCategory.name_ar : activeCategory.name_en) : (isArabic ? 'الفئة غير موجودة' : 'Category not found')}</h1>
+              <p>{activeCategory ? (isArabic ? activeCategory.description_ar : activeCategory.description_en) : (isArabic ? 'هذه الفئة غير متاحة حالياً.' : 'This category is not available.')}</p>
+          </div>
+        </div>
+        <nav className="category-page-tabs" aria-label={isArabic ? 'الفئات' : 'Categories'}>
+          {storeCategories.map((item) => (
+            <button type="button" key={item.id} className={item.slug === categoryId ? 'active' : ''} onClick={() => onOpenCategory(item.slug)}>
+              {isArabic ? item.name_ar : item.name_en}
+            </button>
+          ))}
+        </nav>
+        <div className="category-page-toolbar">
+          <div><h2>{activeCategory ? (isArabic ? `منتجات ${activeCategory.name_ar}` : `${activeCategory.name_en} products`) : (isArabic ? 'المنتجات' : 'Products')}</h2><span>{filteredProducts.length} {isArabic ? 'منتجات' : 'products'}</span></div>
+          <label className="category-page-search">
+            <Search size={16} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={isArabic ? 'ابحث داخل الفئة...' : 'Search this category...'} />
+          </label>
+        </div>
+        {filteredProducts.length ? (
+          <div className="product-grid category-page-products">
+            {filteredProducts.map((product) => (
+              <article className="product-card" key={product.id}>
+                <div className={`product-image ${product.tone}`}>
+                  <img src={product.image} alt={isArabic ? product.nameAr : product.name} loading="lazy" />
+                </div>
+                <div className="product-info">
+                  <div className="product-rating"><Star size={14} fill="currentColor" /><b>{product.rating}</b><span>({product.reviews})</span></div>
+                  <h3>{isArabic ? product.nameAr : product.name}</h3>
+                  <p className="product-detail">{isArabic ? product.detailAr : product.detail}</p>
+                  <div className="category-product-price">
+                    <strong>{formatPrice(product.price, language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong>
+                    {product.oldPrice && <del>{formatPrice(product.oldPrice, language)}</del>}
+                  </div>
+                  <button type="button" className="button button-ink category-page-add" onClick={() => onAddToCart(product)}>
+                    <ShoppingBag size={16} />{isArabic ? 'أضف للسلة' : 'Add to cart'}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="category-page-empty">{isArabic ? 'لا توجد منتجات في هذه الفئة تطابق بحثك.' : 'No products in this category match your search.'}</p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+type AdminSummary = {
+  products: number;
+  active_products: number;
+  categories: number;
+  active_categories: number;
+  orders: number;
+  open_orders: number;
+  available_stock: number;
+  low_stock_variants: number;
+  latest_orders: Array<{
+    id: number;
+    order_number: string;
+    status: string;
+    total: string;
+    currency: string;
+    created_at: string;
+  }>;
+  order_status_counts: Array<{ status: string; total: number }>;
+};
+
+function AdminDashboardView({
+  isArabic,
+  onBack,
+  onLogout,
+}: {
+  isArabic: boolean;
+  onBack: () => void;
+  onLogout: () => void;
+}) {
+  const [summary, setSummary] = useState<AdminSummary | null>(null);
+  const [error, setError] = useState('');
+  const language: Language = isArabic ? 'ar' : 'en';
+  useEffect(() => {
+    let active = true;
+    fetch('/api/admin/summary/')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(response.status === 403
+          ? (isArabic ? 'حسابك لا يملك صلاحية إدارة المتجر.' : 'Your account does not have store-admin access.')
+          : (isArabic ? 'تعذر تحميل بيانات لوحة الإدارة.' : 'Unable to load admin dashboard data.'));
+        return response.json() as Promise<AdminSummary>;
+      })
+      .then((data) => { if (active) setSummary(data); })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : (isArabic ? 'تعذر تحميل بيانات لوحة الإدارة.' : 'Unable to load admin dashboard data.'));
+      });
+    return () => { active = false; };
+  }, [isArabic]);
+  const cards = [
+    { title: isArabic ? 'المنتجات النشطة' : 'Active products', value: summary?.active_products ?? '—', note: isArabic ? `${summary?.products ?? '—'} إجمالي المنتجات` : `${summary?.products ?? '—'} total products`, icon: PackageCheck, tone: 'violet' },
+    { title: isArabic ? 'الفئات النشطة' : 'Active categories', value: summary?.active_categories ?? '—', note: isArabic ? `${summary?.categories ?? '—'} إجمالي الفئات` : `${summary?.categories ?? '—'} total categories`, icon: Grid2X2, tone: 'blue' },
+    { title: isArabic ? 'الطلبات المفتوحة' : 'Open orders', value: summary?.open_orders ?? '—', note: isArabic ? `${summary?.orders ?? '—'} إجمالي الطلبات` : `${summary?.orders ?? '—'} total orders`, icon: ShoppingBag, tone: 'orange' },
+    { title: isArabic ? 'المخزون المتاح' : 'Available stock', value: summary?.available_stock ?? '—', note: isArabic ? `${summary?.low_stock_variants ?? '—'} أصناف منخفضة المخزون` : `${summary?.low_stock_variants ?? '—'} low-stock variants`, icon: Zap, tone: 'green' },
+  ];
+  const links = [
+    { title: isArabic ? 'إدارة المنتجات' : 'Manage products', description: isArabic ? 'إضافة المنتجات وتحديث الأسعار والصور والحالة.' : 'Create products and update prices, images, and status.', href: '/admin/catalog/product/', icon: PackageCheck },
+    { title: isArabic ? 'إدارة الفئات' : 'Manage categories', description: isArabic ? 'تنظيم الفئات ووصفها وترتيب ظهورها.' : 'Organize categories, descriptions, and display order.', href: '/admin/catalog/category/', icon: Grid2X2 },
+    { title: isArabic ? 'المخزون والنسخ' : 'Inventory and variants', description: isArabic ? 'تعديل الأسعار والكميات ومراجعة سجل حركات المخزون.' : 'Update prices and stock, and review inventory movements.', href: '/admin/catalog/productvariant/', icon: SlidersHorizontal },
+    { title: isArabic ? 'إدارة الطلبات' : 'Manage orders', description: isArabic ? 'متابعة الحالات وتفاصيل الطلبات وتحديثها.' : 'Review order details and update fulfillment status.', href: '/admin/orders/order/', icon: PackageCheck },
+    { title: isArabic ? 'سجل المخزون' : 'Inventory movement log', description: isArabic ? 'سجل تدقيق للزيادة والنقصان والإرجاع.' : 'Audit trail for stock adjustments, sales, and returns.', href: '/admin/inventory/inventorymovement/', icon: ShieldCheck },
+    { title: isArabic ? 'العلامات التجارية' : 'Manage brands', description: isArabic ? 'تعديل العلامات المرتبطة بالمنتجات.' : 'Manage brands associated with catalog products.', href: '/admin/catalog/brand/', icon: BadgeCheck },
+  ];
+
+  return (
+    <main className="admin-dashboard" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
+      <header className="admin-topbar">
+        <button type="button" className="category-page-brand" onClick={onBack}>
+          <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
+        </button>
+        <div className="admin-top-actions">
+          <button type="button" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Back to store'}</button>
+          <button type="button" className="admin-signout" onClick={onLogout}><LogOut size={15} />{isArabic ? 'تسجيل الخروج' : 'Sign out'}</button>
+        </div>
+      </header>
+      <section className="admin-content">
+        <div className="admin-heading">
+          <div><p className="eyebrow"><span className="eyebrow-dot" />{isArabic ? 'مساحة الإدارة' : 'CONTROL CENTER'}</p><h1>{isArabic ? 'إدارة المتجر' : 'Store administration'}</h1><p>{isArabic ? 'نظرة موحّدة على المنتجات والفئات والمخزون والطلبات.' : 'A single view of products, categories, inventory, and orders.'}</p></div>
+          <div className="admin-heading-actions">
+            <a className="admin-add-product" href="/admin/catalog/product/add/">
+              <PackageCheck size={16} />{isArabic ? 'إضافة منتج' : 'Add product'}
+            </a>
+            <span className="admin-role"><ShieldCheck size={16} />{isArabic ? 'وصول المشرف' : 'Staff access'}</span>
+          </div>
+        </div>
+        {error && <p className="admin-error" role="alert">{error}</p>}
+        <div className="admin-stats-grid">
+          {cards.map(({ title, value, note, icon: Icon, tone }) => (
+            <article className="admin-stat-card" key={title}>
+              <span className={`admin-stat-icon ${tone}`}><Icon size={19} /></span>
+              <div><span>{title}</span><strong>{value}</strong><small>{note}</small></div>
+            </article>
+          ))}
+        </div>
+        <div className="admin-sections-heading"><h2>{isArabic ? 'إدارة أقسام المتجر' : 'Manage store operations'}</h2><span>{isArabic ? 'تُفتح أدوات الإدارة الآمنة' : 'Opens secure management tools'}</span></div>
+        <div className="admin-links-grid">
+          {links.map(({ title, description, href, icon: Icon }) => (
+            <a className="admin-link-card" key={href} href={href} target="_blank" rel="noreferrer">
+              <span className="admin-link-icon"><Icon size={19} /></span>
+              <span className="admin-link-copy"><strong>{title}</strong><small>{description}</small></span>
+              {isArabic ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+            </a>
+          ))}
+        </div>
+        <section className="admin-orders-panel">
+          <div className="admin-sections-heading"><h2>{isArabic ? 'أحدث الطلبات' : 'Latest orders'}</h2><a href="/admin/orders/order/" target="_blank" rel="noreferrer">{isArabic ? 'عرض الكل' : 'View all'}<ArrowRight size={14} /></a></div>
+          {summary?.latest_orders.length ? (
+            <div className="admin-order-table-wrap"><table className="admin-order-table"><thead><tr><th>{isArabic ? 'رقم الطلب' : 'Order'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'الإجمالي' : 'Total'}</th><th>{isArabic ? 'التاريخ' : 'Date'}</th></tr></thead><tbody>
+              {summary.latest_orders.map((order) => <tr key={order.id}><td>{order.order_number}</td><td><span className={`admin-order-status status-${order.status}`}>{isArabic ? ({ pending: 'قيد الانتظار', confirmed: 'مؤكد', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' }[order.status] || order.status) : order.status}</span></td><td>{formatPrice(Number(order.total), language)} {isArabic ? 'ر.س' : order.currency}</td><td>{new Date(order.created_at).toLocaleDateString(isArabic ? 'ar-SA' : 'en-US')}</td></tr>)}
+            </tbody></table></div>
+          ) : <p className="admin-empty">{error || (isArabic ? 'لا توجد طلبات لعرضها بعد.' : 'No orders to show yet.')}</p>}
+        </section>
+      </section>
+    </main>
+  );
+}
+
 export default function App() {
   const products = useCatalog();
+  const storeCategories = useCategories();
   const [language, setLanguage] = useState<Language>('ar');
-  const [view, setView] = useState<'store' | 'dashboard'>('store');
+  const [view, setView] = useState<'store' | 'dashboard' | 'admin'>(() => (
+    window.location.pathname === '/store-admin' ? 'admin' : 'store'
+  ));
+  const [categoryPage, setCategoryPage] = useState<string | null>(() => {
+    const match = window.location.pathname.match(/^\/category\/([a-z0-9][a-z0-9-]*)\/?$/);
+    return match?.[1] || null;
+  });
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
   const [cartCount, setCartCount] = useState(0);
+  const [apiUser, setApiUser] = useState<ApiUser | null>(null);
+  const [accountChecked, setAccountChecked] = useState(false);
+  const [apiCart, setApiCart] = useState<ApiCart | null>(null);
+  const [csrfToken, setCsrfToken] = useState('');
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authFirstName, setAuthFirstName] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [pendingAddProduct, setPendingAddProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -754,6 +1126,46 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isArabic = language === 'ar';
   const t = copy[language];
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/csrf/')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`CSRF bootstrap failed (${response.status}).`);
+        return response.json() as Promise<{ csrfToken: string }>;
+      })
+      .then((data) => { if (active) setCsrfToken(data.csrfToken); })
+      .catch((error: unknown) => console.error('Unable to initialize the SPECOR API session.', error));
+    fetch('/api/auth/me/')
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json() as Promise<ApiUser>;
+      })
+      .then(async (user) => {
+        if (!active || !user) return;
+        setApiUser(user);
+        const response = await fetch('/api/cart/');
+        if (response.ok) {
+          const cart = await response.json() as ApiCart;
+          if (active) {
+            setApiCart(cart);
+            setCartCount(cart.item_count);
+          }
+        }
+      })
+      .catch((error: unknown) => console.error('Unable to restore the SPECOR account session.', error))
+      .finally(() => { if (active) setAccountChecked(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const syncCategoryFromPath = () => {
+      const match = window.location.pathname.match(/^\/category\/([a-z0-9][a-z0-9-]*)\/?$/);
+      setCategoryPage(match?.[1] || null);
+    };
+    window.addEventListener('popstate', syncCategoryFromPath);
+    return () => window.removeEventListener('popstate', syncCategoryFromPath);
+  }, []);
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -789,18 +1201,273 @@ export default function App() {
     setMenuOpen(false);
   };
 
+  const refreshCsrfToken = async () => {
+    const response = await fetch('/api/auth/csrf/');
+    if (!response.ok) throw new Error(isArabic ? 'تعذر تأمين الجلسة.' : 'Could not initialize a secure session.');
+    const data = await response.json() as { csrfToken: string };
+    setCsrfToken(data.csrfToken);
+    return data.csrfToken;
+  };
+
+  const loadCart = async () => {
+    const response = await fetch('/api/cart/');
+    if (!response.ok) throw new Error(isArabic ? 'تعذر تحميل السلة.' : 'Unable to load your cart.');
+    const cart = await response.json() as ApiCart;
+    setApiCart(cart);
+    setCartCount(cart.item_count);
+    return cart;
+  };
+
+  const addProductToCart = async (product: Product, token: string) => {
+    if (!product.variantId) {
+      notify(isArabic ? 'المنتج غير متاح حالياً في قاعدة البيانات.' : 'This product is not available in the catalog API.');
+      return;
+    }
+    const response = await fetch('/api/cart/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+      body: JSON.stringify({ variant_id: product.variantId, quantity: 1 }),
+    });
+    const data = await response.json() as ApiCart | { detail?: string };
+    if (!response.ok) throw new Error('detail' in data ? data.detail || 'Unable to add this product.' : 'Unable to add this product.');
+    setApiCart(data as ApiCart);
+    setCartCount((data as ApiCart).item_count);
+    notify(isArabic ? 'أُضيف المنتج إلى سلتك.' : 'Added to your cart.');
+  };
+
+  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      const response = await fetch(`/api/auth/${authMode === 'login' ? 'login' : 'register'}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({
+          email: authEmail,
+          password: authPassword,
+          ...(authMode === 'register' ? { first_name: authFirstName } : {}),
+        }),
+      });
+      const result = await response.json() as ApiUser | { detail?: string; email?: string[]; password?: string[] };
+      if (!response.ok) {
+        const message = 'detail' in result && result.detail
+          ? result.detail
+          : 'email' in result && result.email?.[0]
+            ? result.email[0]
+            : 'password' in result && result.password?.[0]
+              ? result.password[0]
+              : (isArabic ? 'تحقق من بيانات الدخول وحاول مجدداً.' : 'Check your details and try again.');
+        throw new Error(message);
+      }
+      const user = result as ApiUser;
+      setApiUser(user);
+      const freshToken = await refreshCsrfToken();
+      setIsAuthOpen(false);
+      setAuthPassword('');
+      await loadCart();
+      if (pendingAddProduct) {
+        await addProductToCart(pendingAddProduct, freshToken);
+        setPendingAddProduct(null);
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : (isArabic ? 'تعذر إكمال العملية.' : 'The request could not be completed.'));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleAddToCart = async (product: Product) => {
+    if (!apiUser) {
+      setPendingAddProduct(product);
+      setAuthMode('login');
+      setIsAuthOpen(true);
+      return;
+    }
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      await addProductToCart(product, token);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : (isArabic ? 'تعذرت إضافة المنتج.' : 'Could not add the product.'));
+    }
+  };
+
+  const updateCartItem = async (itemId: number, quantity: number) => {
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      const response = await fetch(`/api/cart/items/${itemId}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({ quantity }),
+      });
+      const result = await response.json() as ApiCart | { detail?: string; quantity?: string[] };
+      if (!response.ok) {
+        const message = 'quantity' in result ? result.quantity?.[0] : undefined;
+        throw new Error(message || ('detail' in result ? result.detail : undefined) || 'Unable to update cart.');
+      }
+      setApiCart(result as ApiCart);
+      setCartCount((result as ApiCart).item_count);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تحديث السلة.' : 'Could not update your cart.'));
+    }
+  };
+
+  const removeCartItem = async (itemId: number) => {
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      const response = await fetch(`/api/cart/items/${itemId}/`, {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': token },
+      });
+      if (!response.ok) throw new Error(isArabic ? 'تعذر حذف المنتج.' : 'Could not remove the item.');
+      await loadCart();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : (isArabic ? 'تعذر حذف المنتج.' : 'Could not remove the item.'));
+    }
+  };
+
+  const submitCheckout = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthError('');
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      const response = await fetch('/api/orders/checkout/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({ ...values, payment_method: 'cash_on_delivery' }),
+      });
+      const result = await response.json() as { order_number?: string; detail?: string; cart?: string };
+      if (!response.ok) throw new Error(result.detail || result.cart || (isArabic ? 'تعذر إتمام الطلب.' : 'Checkout failed.'));
+      setIsCheckoutOpen(false);
+      setIsCartOpen(false);
+      setApiCart(null);
+      setCartCount(0);
+      notify(isArabic ? `تم تأكيد الطلب ${result.order_number}` : `Order ${result.order_number} confirmed`);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : (isArabic ? 'تعذر إتمام الطلب.' : 'Checkout failed.'));
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      const token = csrfToken || await refreshCsrfToken();
+      const response = await fetch('/api/auth/logout/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': token },
+      });
+      if (!response.ok) throw new Error(isArabic ? 'تعذر تسجيل الخروج.' : 'Unable to sign out.');
+      setApiUser(null);
+      setApiCart(null);
+      setCartCount(0);
+      setView('store');
+      setCategoryPage(null);
+      if (window.location.pathname === '/store-admin') {
+        window.history.replaceState({}, '', '/');
+      }
+      await refreshCsrfToken();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تسجيل الخروج.' : 'Unable to sign out.'));
+    }
+  };
+
   const categories = [
-    { id: 'phones' as const, icon: Smartphone, title: t.phones, sub: t.phonesSub, tone: 'category-card-blush' },
-    { id: 'laptops' as const, icon: Laptop, title: t.laptops, sub: t.laptopsSub, tone: 'category-card-blue' },
-    { id: 'audio' as const, icon: Headphones, title: t.audio, sub: t.audioSub, tone: 'category-card-peach' },
-    { id: 'wearables' as const, icon: Watch, title: t.wearables, sub: t.wearablesSub, tone: 'category-card-green' },
+    ...storeCategories.map((item, index) => ({
+      id: item.slug,
+      icon: iconForCategory(item.slug),
+      title: isArabic ? item.name_ar : item.name_en,
+      sub: isArabic ? item.description_ar : item.description_en,
+      tone: ['category-card-blush', 'category-card-blue', 'category-card-peach', 'category-card-green'][index % 4],
+    })),
   ];
 
-  if (view === 'dashboard') {
+  const openCategoryPage = (categoryId: string) => {
+    setView('store');
+    window.history.pushState({ categoryPage: true }, '', `/category/${encodeURIComponent(categoryId)}`);
+    setCategoryPage(categoryId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const returnToStore = () => {
+    if (window.location.pathname.startsWith('/category/')) {
+      if (window.history.state?.categoryPage) {
+        window.history.back();
+      } else {
+        window.history.replaceState({}, '', '/');
+        setCategoryPage(null);
+      }
+      return;
+    }
+    setCategoryPage(null);
+  };
+
+  const openCartFromCategory = () => {
+    void loadCart().then(() => { setCategoryPage(null); setIsCartOpen(true); }).catch((error: unknown) => {
+      notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل السلة.' : 'Unable to load your cart.'));
+    });
+  };
+
+  if (view === 'admin') {
+    if (!accountChecked) {
+      return <main className="admin-access-denied"><p>{isArabic ? 'جارٍ التحقق من صلاحية الوصول...' : 'Verifying admin access...'}</p></main>;
+    }
+    if (apiUser?.is_staff) {
+      return (
+        <AdminDashboardView
+          isArabic={isArabic}
+          onBack={() => { window.history.replaceState({}, '', '/'); setView('store'); }}
+          onLogout={() => void handleLogout()}
+        />
+      );
+    }
+    return (
+      <main className="admin-access-denied" dir={isArabic ? 'rtl' : 'ltr'}>
+        <span className="admin-access-icon"><ShieldCheck size={27} /></span>
+        <h1>{isArabic ? 'هذه الصفحة للمشرفين فقط' : 'Staff access only'}</h1>
+        <p>{isArabic ? 'سجّل الدخول بحساب موظف مخوّل للوصول إلى إدارة المتجر.' : 'Sign in with an authorized staff account to access store administration.'}</p>
+        <div>
+          {!apiUser && <button type="button" className="button button-lime" onClick={() => { window.history.replaceState({}, '', '/'); setView('store'); setAuthMode('login'); setIsAuthOpen(true); }}>{isArabic ? 'تسجيل الدخول' : 'Sign in'}</button>}
+          <button type="button" className="button button-ink" onClick={() => { window.history.replaceState({}, '', '/'); setView('store'); }}>{isArabic ? 'العودة للمتجر' : 'Back to store'}</button>
+        </div>
+      </main>
+    );
+  }
+
+  if (categoryPage) {
+    return (
+      <CategoryPageView
+        isArabic={isArabic}
+        categoryId={categoryPage}
+        products={products}
+        storeCategories={storeCategories}
+        cartCount={cartCount}
+        onBack={returnToStore}
+        onOpenCategory={openCategoryPage}
+        onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
+        onOpenCart={openCartFromCategory}
+        onAddToCart={(product) => void handleAddToCart(product)}
+      />
+    );
+  }
+
+  if (view === 'dashboard' && apiUser) {
     return (
       <DashboardView
         isArabic={isArabic}
+        user={apiUser}
+        storeCategories={storeCategories}
+        cartCount={cartCount}
         onBack={() => setView('store')}
+        onLogout={() => void handleLogout()}
+        onOpenCart={() => {
+          void loadCart().then(() => { setView('store'); setIsCartOpen(true); }).catch((error: unknown) => {
+            notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل السلة.' : 'Unable to load your cart.'));
+          });
+        }}
+        onOpenAdmin={() => { window.history.pushState({}, '', '/store-admin'); setView('admin'); }}
+        onOpenCategory={openCategoryPage}
+        onAddToCart={(product) => void handleAddToCart(product)}
         onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
       />
     );
@@ -831,10 +1498,10 @@ export default function App() {
           </a>
 
           <nav className={`main-nav ${menuOpen ? 'main-nav-open' : ''}`} aria-label={isArabic ? 'التنقل الرئيسي' : 'Main navigation'}>
-            <button type="button" onClick={() => scrollTo('categories')}>{t.navPhones}</button>
-            <button type="button" onClick={() => { setCategory('laptops'); scrollTo('products'); }}>{t.navComputers}</button>
-            <button type="button" onClick={() => { setCategory('audio'); scrollTo('products'); }}>{t.navAudio}</button>
-            <button type="button" onClick={() => { setCategory('wearables'); scrollTo('products'); }}>{t.navWearables}</button>
+            <button type="button" onClick={() => openCategoryPage('phones')}>{t.navPhones}</button>
+            <button type="button" onClick={() => openCategoryPage('laptops')}>{t.navComputers}</button>
+            <button type="button" onClick={() => openCategoryPage('audio')}>{t.navAudio}</button>
+            <button type="button" onClick={() => openCategoryPage('wearables')}>{t.navWearables}</button>
           </nav>
 
           <label className="header-search">
@@ -850,7 +1517,15 @@ export default function App() {
           </label>
 
           <div className="header-actions">
-            <button type="button" className="account-button icon-button" onClick={() => setView('dashboard')} aria-label={isArabic ? 'لوحة المتجر' : 'Store dashboard'}>
+            <button
+              type="button"
+              className="account-button icon-button"
+              onClick={() => {
+                if (apiUser) setView('dashboard');
+                else { setAuthMode('login'); setIsAuthOpen(true); }
+              }}
+              aria-label={apiUser ? (isArabic ? 'لوحة المتجر' : 'Store dashboard') : (isArabic ? 'تسجيل الدخول' : 'Sign in')}
+            >
               <UserRound size={19} />
             </button>
             <button
@@ -865,7 +1540,11 @@ export default function App() {
             <button
               type="button"
               className="bag-button icon-button"
-              onClick={() => setIsCartOpen(true)}
+              onClick={async () => {
+                if (!apiUser) { setAuthMode('login'); setIsAuthOpen(true); return; }
+                try { await loadCart(); setIsCartOpen(true); }
+                catch (error) { notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل السلة.' : 'Unable to load your cart.')); }
+              }}
               aria-label={`${t.cart}${cartCount ? `, ${cartCount}` : ''}`}
             >
               <ShoppingBag size={20} />
@@ -949,7 +1628,7 @@ export default function App() {
               className={`category-card ${tone}`}
               key={id}
               type="button"
-              onClick={() => { setCategory(id); scrollTo('products'); }}
+              onClick={() => openCategoryPage(id)}
               aria-label={`${title} — ${sub}`}
             >
               <span className="category-number">0{index + 1}</span>
@@ -1008,7 +1687,14 @@ export default function App() {
                     >
                       <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
                     </button>
-                    <img src={product.image} alt={isArabic ? product.nameAr : product.name} loading="lazy" />
+                    <button
+                      type="button"
+                      className="product-image-link"
+                      onClick={() => setSelectedProduct(product)}
+                      aria-label={isArabic ? `عرض ${product.nameAr}` : `View ${product.name}`}
+                    >
+                      <img src={product.image} alt={isArabic ? product.nameAr : product.name} loading="lazy" />
+                    </button>
                     <button
                       type="button"
                       className={`compare-chip ${isCompared ? 'compare-chip-active' : ''}`}
@@ -1021,7 +1707,9 @@ export default function App() {
                   </div>
                   <div className="product-info">
                     <div className="product-rating"><Star size={13} fill="currentColor" /><b>{product.rating}</b><span>({formatPrice(product.reviews, language)} {t.reviews})</span></div>
-                    <h3>{isArabic ? product.nameAr : product.name}</h3>
+                    <button type="button" className="product-name-link" onClick={() => setSelectedProduct(product)}>
+                      <h3>{isArabic ? product.nameAr : product.name}</h3>
+                    </button>
                     <p className="product-detail">{isArabic ? product.detailAr : product.detail}</p>
                     <div className="product-purchase">
                       <div className="price-wrap">
@@ -1031,7 +1719,7 @@ export default function App() {
                       <button
                         type="button"
                         className="add-button"
-                        onClick={() => { setCartCount((count) => count + 1); notify(t.demoToast); }}
+                        onClick={() => void handleAddToCart(product)}
                         aria-label={`${t.addToCart}: ${isArabic ? product.nameAr : product.name}`}
                       >
                         <ShoppingBag size={17} /><span>{t.addToCart}</span>
@@ -1202,14 +1890,64 @@ export default function App() {
         <div className="drawer-backdrop" onClick={() => setIsCartOpen(false)}>
           <aside className="cart-drawer" onClick={(event) => event.stopPropagation()} aria-label={t.cartTitle} role="dialog" aria-modal="true">
             <div className="drawer-heading"><h2>{t.cartTitle}<span>{cartCount}</span></h2><button className="icon-button" type="button" onClick={() => setIsCartOpen(false)} aria-label={t.close}><X size={20} /></button></div>
-            <div className="drawer-content">
-              <div className="drawer-bag-icon"><ShoppingBag size={29} /></div>
-              <h3>{cartCount ? (isArabic ? 'اختيار رائع!' : 'Great choice!') : (isArabic ? 'سلتك جاهزة لاكتشافاتك.' : 'Your bag is ready for discovery.')}</h3>
-              <p>{cartCount ? (isArabic ? `لديك ${formatPrice(cartCount, language)} منتجات في سلتك التجريبية.` : `You have ${cartCount} item${cartCount > 1 ? 's' : ''} in your demo bag.`) : t.cartEmpty}</p>
-              <span className="drawer-demo-note"><CircleHelp size={14} />{t.cartDemo}</span>
-              <button type="button" className="button button-ink" onClick={() => { setIsCartOpen(false); setIsCheckoutOpen(true); }}>{cartCount ? (isArabic ? 'متابعة الدفع' : 'Continue to checkout') : t.heroAction}<ArrowRight size={16} /></button>
-            </div>
+            {apiCart?.items.length ? (
+              <div className="drawer-cart-content">
+                <div className="drawer-cart-items">
+                  {apiCart.items.map((item) => (
+                    <article className="drawer-cart-item" key={item.id}>
+                      <img src={item.product.images[0]?.image_url} alt={isArabic ? item.product.name_ar : item.product.name_en} />
+                      <div className="drawer-cart-item-copy">
+                        <strong>{isArabic ? item.product.name_ar : item.product.name_en}</strong>
+                        <small>{item.variant_name} · {formatPrice(Number(item.unit_price), language)} {isArabic ? 'ر.س' : 'SAR'}</small>
+                        <div className="drawer-quantity">
+                          <button type="button" onClick={() => item.quantity > 1 ? void updateCartItem(item.id, item.quantity - 1) : void removeCartItem(item.id)} aria-label={isArabic ? 'تقليل الكمية' : 'Decrease quantity'}>−</button>
+                          <span>{formatPrice(item.quantity, language)}</span>
+                          <button type="button" onClick={() => void updateCartItem(item.id, item.quantity + 1)} aria-label={isArabic ? 'زيادة الكمية' : 'Increase quantity'}>+</button>
+                        </div>
+                      </div>
+                      <button type="button" className="drawer-remove-item" onClick={() => void removeCartItem(item.id)} aria-label={isArabic ? 'حذف المنتج' : 'Remove item'}><X size={16} /></button>
+                    </article>
+                  ))}
+                </div>
+                <div className="drawer-cart-summary">
+                  <div><span>{isArabic ? 'المجموع الفرعي' : 'Subtotal'}</span><strong>{formatPrice(Number(apiCart.subtotal), language)} {isArabic ? 'ر.س' : 'SAR'}</strong></div>
+                  <small>{isArabic ? 'التوصيل مجاني · الدفع عند الاستلام' : 'Free delivery · Cash on delivery'}</small>
+                  <button type="button" className="button button-ink" onClick={() => { setIsCartOpen(false); setIsCheckoutOpen(true); }}>{isArabic ? 'متابعة إتمام الطلب' : 'Continue to checkout'}<ArrowRight size={16} /></button>
+                </div>
+              </div>
+            ) : (
+              <div className="drawer-content">
+                <div className="drawer-bag-icon"><ShoppingBag size={29} /></div>
+                <h3>{isArabic ? 'سلتك جاهزة لاكتشافاتك.' : 'Your bag is ready for discovery.'}</h3>
+                <p>{t.cartEmpty}</p>
+                <button type="button" className="button button-ink" onClick={() => setIsCartOpen(false)}>{t.heroAction}<ArrowRight size={16} /></button>
+              </div>
+            )}
           </aside>
+        </div>
+      )}
+
+      {isAuthOpen && (
+        <div className="modal-backdrop" onClick={() => setIsAuthOpen(false)}>
+          <section className="auth-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="auth-title">
+            <button type="button" className="modal-close icon-button" onClick={() => setIsAuthOpen(false)} aria-label={t.close}><X size={19} /></button>
+            <span className="auth-modal-mark"><span className="brand-mark"><span /></span></span>
+            <p className="eyebrow"><span className="eyebrow-dot" />SPECOR</p>
+            <h2 id="auth-title">{authMode === 'login' ? (isArabic ? 'مرحباً بعودتك.' : 'Welcome back.') : (isArabic ? 'أنشئ حسابك.' : 'Create your account.')}</h2>
+            <p className="auth-modal-subtitle">{isArabic ? 'سجّل الدخول لمتابعة سلتك وطلباتك.' : 'Sign in to keep track of your cart and orders.'}</p>
+            <form className="auth-form" onSubmit={(event) => void submitAuth(event)}>
+              {authMode === 'register' && (
+                <label>{isArabic ? 'الاسم الأول' : 'First name'}<input value={authFirstName} onChange={(event) => setAuthFirstName(event.target.value)} autoComplete="given-name" required /></label>
+              )}
+              <label>{isArabic ? 'البريد الإلكتروني' : 'Email'}<input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" required /></label>
+              <label>{isArabic ? 'كلمة المرور' : 'Password'}<input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={authMode === 'register' ? 10 : undefined} required /></label>
+              {authError && <p className="auth-error" role="alert">{authError}</p>}
+              <button type="submit" className="button button-lime" disabled={authBusy}>{authBusy ? (isArabic ? 'جارٍ التحقق...' : 'Please wait...') : authMode === 'login' ? (isArabic ? 'تسجيل الدخول' : 'Sign in') : (isArabic ? 'إنشاء الحساب' : 'Create account')}</button>
+            </form>
+            <button type="button" className="auth-mode-toggle" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}>
+              {authMode === 'login' ? (isArabic ? 'جديد هنا؟ أنشئ حساباً' : 'New here? Create an account') : (isArabic ? 'لديك حساب؟ سجّل الدخول' : 'Already a member? Sign in')}
+            </button>
+          </section>
         </div>
       )}
 
@@ -1225,7 +1963,7 @@ export default function App() {
               <div className="product-modal-rating"><Star size={15} fill="currentColor" /><b>{selectedProduct.rating}</b><span>{formatPrice(selectedProduct.reviews, language)} {t.reviews}</span></div>
               <strong className="product-modal-price">{formatPrice(selectedProduct.price, language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong>
               <div className="product-modal-actions">
-                <button type="button" className="button button-lime" onClick={() => { setCartCount((count) => count + 1); notify(t.demoToast); setSelectedProduct(null); }}><ShoppingBag size={16} />{t.addToCart}</button>
+                <button type="button" className="button button-lime" onClick={() => { void handleAddToCart(selectedProduct); setSelectedProduct(null); }}><ShoppingBag size={16} />{t.addToCart}</button>
                 <button type="button" className="button product-modal-compare" onClick={() => { toggleCompare(selectedProduct.id); setSelectedProduct(null); }}><SlidersHorizontal size={16} />{t.compare}</button>
               </div>
             </div>
@@ -1240,21 +1978,28 @@ export default function App() {
               <div><span>{isArabic ? 'خطوة أخيرة بأمان' : 'One final secure step'}</span><h2>{isArabic ? 'إتمام الطلب' : 'Checkout'}</h2></div>
               <button type="button" className="icon-button" onClick={() => setIsCheckoutOpen(false)} aria-label={t.close}><X size={19} /></button>
             </div>
-            <div className="checkout-grid">
+            <form className="checkout-grid" onSubmit={(event) => void submitCheckout(event)}>
               <div className="checkout-form">
-                <label>{isArabic ? 'الاسم الكامل' : 'Full name'}<input placeholder={isArabic ? 'اسم المستلم' : 'Recipient name'} /></label>
-                <label>{isArabic ? 'رقم الجوال' : 'Phone number'}<input placeholder="+966 5XX XXX XXXX" /></label>
-                <label>{isArabic ? 'عنوان التوصيل' : 'Delivery address'}<input placeholder={isArabic ? 'المدينة، الحي، الشارع' : 'City, district, street'} /></label>
-                <label>{isArabic ? 'طريقة الدفع' : 'Payment method'}<select defaultValue="card"><option value="card">{isArabic ? 'بطاقة بنكية' : 'Credit card'}</option><option value="cod">{isArabic ? 'الدفع عند الاستلام' : 'Cash on delivery'}</option></select></label>
+                <label>{isArabic ? 'الاسم الكامل' : 'Full name'}<input name="shipping_name" autoComplete="name" required placeholder={isArabic ? 'اسم المستلم' : 'Recipient name'} /></label>
+                <label>{isArabic ? 'رقم الجوال' : 'Phone number'}<input name="shipping_phone" autoComplete="tel" required placeholder="+967 7XX XXX XXX" /></label>
+                <label>{isArabic ? 'الدولة' : 'Country'}<input name="shipping_country" required defaultValue={isArabic ? 'اليمن' : 'Yemen'} /></label>
+                <label>{isArabic ? 'المدينة' : 'City'}<input name="shipping_city" autoComplete="address-level2" required /></label>
+                <label>{isArabic ? 'الحي / المنطقة' : 'District / area'}<input name="shipping_area" autoComplete="address-level3" /></label>
+                <label>{isArabic ? 'عنوان التوصيل' : 'Delivery address'}<input name="shipping_address" autoComplete="street-address" required placeholder={isArabic ? 'الشارع ورقم المبنى' : 'Street and building number'} /></label>
+                <label>{isArabic ? 'ملاحظات التوصيل' : 'Delivery notes'}<input name="shipping_notes" /></label>
+                <label>{isArabic ? 'طريقة الدفع' : 'Payment method'}<select value="cash_on_delivery" disabled><option value="cash_on_delivery">{isArabic ? 'الدفع عند الاستلام' : 'Cash on delivery'}</option></select></label>
+                {authError && <p className="auth-error" role="alert">{authError}</p>}
               </div>
               <aside className="checkout-summary">
                 <h3>{isArabic ? 'ملخص الطلب' : 'Order summary'}</h3>
-                <div><span>{isArabic ? 'المنتجات' : 'Items'}</span><strong>{formatPrice(cartCount, language)}</strong></div>
+                {apiCart?.items.map((item) => (
+                  <div key={item.id}><span>{isArabic ? item.product.name_ar : item.product.name_en} × {item.quantity}</span><strong>{formatPrice(Number(item.line_total), language)}</strong></div>
+                ))}
                 <div><span>{isArabic ? 'التوصيل' : 'Delivery'}</span><strong>{isArabic ? 'مجاني' : 'Free'}</strong></div>
-                <div className="checkout-total"><span>{isArabic ? 'الإجمالي' : 'Total'}</span><strong>{cartCount ? formatPrice(cartCount * 4699, language) : '0'} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong></div>
-                <button type="button" className="button button-lime" onClick={() => { setIsCheckoutOpen(false); setCartCount(0); notify(isArabic ? 'تم تأكيد طلبك التجريبي!' : 'Your demo order is confirmed!'); }}>{isArabic ? 'تأكيد الطلب' : 'Place order'}<ArrowLeft size={16} /></button>
+                <div className="checkout-total"><span>{isArabic ? 'الإجمالي' : 'Total'}</span><strong>{formatPrice(Number(apiCart?.subtotal || 0), language)} <small>{isArabic ? 'ر.س' : 'SAR'}</small></strong></div>
+                <button type="submit" className="button button-lime">{isArabic ? 'تأكيد الطلب' : 'Place order'}<ArrowLeft size={16} /></button>
               </aside>
-            </div>
+            </form>
           </section>
         </div>
       )}

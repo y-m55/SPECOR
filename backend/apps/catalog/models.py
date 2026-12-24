@@ -1,5 +1,21 @@
+from pathlib import Path
+from uuid import uuid4
+
 from django.contrib.postgres.indexes import GinIndex
+from django.core.exceptions import ValidationError
 from django.db import models
+
+
+def validate_product_image(image):
+    if image.size > 8 * 1024 * 1024:
+        raise ValidationError("Product images must be 8 MB or smaller.")
+    if Path(image.name).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        raise ValidationError("Upload a JPG, PNG, or WebP image.")
+
+
+def product_image_upload_to(instance, filename):
+    extension = Path(filename).suffix.lower()
+    return f"products/{uuid4().hex}{extension}"
 
 
 class Category(models.Model):
@@ -119,7 +135,12 @@ class ProductImage(models.Model):
     variant = models.ForeignKey(
         ProductVariant, on_delete=models.SET_NULL, null=True, blank=True, related_name="images"
     )
-    image_url = models.URLField(max_length=2000)
+    image_url = models.URLField(max_length=2000, blank=True)
+    image_file = models.ImageField(
+        upload_to=product_image_upload_to,
+        blank=True,
+        validators=[validate_product_image],
+    )
     alt_ar = models.CharField(max_length=255, blank=True, null=True)
     alt_en = models.CharField(max_length=255, blank=True, null=True)
     sort_order = models.IntegerField(default=0)
@@ -145,3 +166,10 @@ class ProductImage(models.Model):
                 name="images_one_primary_variant",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if not self.image_url and not self.image_file:
+            raise ValidationError(
+                {"image_url": "Provide an image URL or choose an image file."}
+            )

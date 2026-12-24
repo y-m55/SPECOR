@@ -19,4 +19,9 @@ Configure `C:\SPECOR\.env`, then run:
 ```
 
 The admin is available at `/admin/`; create an administrator with `manage.py createsuperuser`.
-API documentation is available at `/api/docs/`.
+API documentation is available at `/api/docs/`. Account registration/login, cart, and
+cash-on-delivery order endpoints are under `/api/auth/`, `/api/cart/`, and `/api/orders/`.
+Session-changing API requests require a CSRF token from `/api/auth/csrf/`.
+
+The focused Django tests use a separate PostgreSQL test database. The database role used
+to run tests needs permission to create databases (`CREATEDB`); runtime migrations do not.
