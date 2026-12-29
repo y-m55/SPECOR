@@ -44,15 +44,14 @@ cd C:\SPECOR\backend
 .\.venv\Scripts\python.exe manage.py createsuperuser
 ```
 
-شغّل كل خدمة في نافذة PowerShell منفصلة:
+بعد إعداد PostgreSQL وملف `.env`، شغّل الخادم الخلفي والواجهة بأمر واحد من مجلد المشروع:
 
 ```powershell
-# Backend: C:\SPECOR\backend
-.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
-
-# Frontend: C:\SPECOR\frontend
-npm run dev
+cd C:\SPECOR
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
 ```
+
+يفتح الأمر نافذتين لمتابعة سجلات Django وVite، ويجهز قاعدة البيانات والكتالوج عبر سكربت الخلفية. ينتظر جاهزية الخلفية قبل تشغيل الواجهة، ويعيد استخدام أي خدمة متاحة مسبقاً. افتح `http://127.0.0.1:5173/`.
 
 Vite يمرر `/api` إلى Django. روابط التحقق:
 

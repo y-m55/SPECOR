@@ -23,6 +23,7 @@ import {
   Menu,
   MessageCircle,
   Monitor,
+  Moon,
   PackageCheck,
   Plus,
   Search,
@@ -32,6 +33,7 @@ import {
   Sparkles,
   Smartphone,
   Star,
+  Sun,
   Truck,
   Tablet,
   Router,
@@ -42,6 +44,7 @@ import {
 } from 'lucide-react';
 
 type Language = 'ar' | 'en';
+type Theme = 'light' | 'dark';
 type CategoryId = 'all' | string;
 type StoreCategory = {
   id: number;
@@ -629,8 +632,21 @@ function useCategories() {
   return categories;
 }
 
+function ThemeToggle({ isArabic, theme, onToggle }: { isArabic: boolean; theme: Theme; onToggle: () => void }) {
+  const label = theme === 'dark'
+    ? (isArabic ? 'التبديل إلى الوضع الفاتح' : 'Switch to light mode')
+    : (isArabic ? 'التبديل إلى الوضع الداكن' : 'Switch to dark mode');
+  return (
+    <button type="button" className="theme-toggle" onClick={onToggle} aria-label={label} aria-pressed={theme === 'dark'} title={label}>
+      {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+      <span>{isArabic ? (theme === 'dark' ? 'فاتح' : 'داكن') : (theme === 'dark' ? 'Light' : 'Dark')}</span>
+    </button>
+  );
+}
+
 function DashboardView({
   isArabic,
+  theme,
   user,
   storeCategories,
   cartCount,
@@ -645,8 +661,10 @@ function DashboardView({
   onAddToCart,
   onProfileUpdated,
   onToggleLanguage,
+  onToggleTheme,
 }: {
   isArabic: boolean;
+  theme: Theme;
   user: ApiUser;
   storeCategories: StoreCategory[];
   cartCount: number;
@@ -661,6 +679,7 @@ function DashboardView({
   onAddToCart: (product: Product) => void;
   onProfileUpdated: (user: ApiUser) => void;
   onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 }) {
   const products = useCatalog();
   const [category, setCategory] = useState<CategoryId>('all');
@@ -878,6 +897,7 @@ function DashboardView({
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={labels.search} />
           </label>
           <div className="dashboard-top-actions">
+            <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
             <button type="button" className="dashboard-language" onClick={onToggleLanguage}>{isArabic ? 'EN' : 'عربي'}</button>
             <button type="button" className="dashboard-icon-button notification-button" aria-label={isArabic ? 'الإشعارات' : 'Notifications'}>
               <Bell size={20} /><span className="notification-dot" />
@@ -1115,6 +1135,7 @@ function DashboardView({
 
 function CategoryPageView({
   isArabic,
+  theme,
   categoryId,
   products,
   storeCategories,
@@ -1122,11 +1143,13 @@ function CategoryPageView({
   onBack,
   onOpenCategory,
   onToggleLanguage,
+  onToggleTheme,
   onOpenCart,
   onAddToCart,
   onOpenProduct,
 }: {
   isArabic: boolean;
+  theme: Theme;
   categoryId: Exclude<CategoryId, 'all'>;
   products: Product[];
   storeCategories: StoreCategory[];
@@ -1134,6 +1157,7 @@ function CategoryPageView({
   onBack: () => void;
   onOpenCategory: (category: Exclude<CategoryId, 'all'>) => void;
   onToggleLanguage: () => void;
+  onToggleTheme: () => void;
   onOpenCart: () => void;
   onAddToCart: (product: Product) => void;
   onOpenProduct: (product: Product) => void;
@@ -1199,6 +1223,7 @@ function CategoryPageView({
           <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
         </button>
         <div className="category-page-actions">
+          <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
           <button type="button" className="language-toggle" onClick={onToggleLanguage}>{isArabic ? 'English' : 'العربية'}</button>
           <button type="button" className="bag-button icon-button" onClick={onOpenCart} aria-label={isArabic ? 'السلة' : 'Cart'}>
             <ShoppingBag size={19} /><span className="bag-label">{isArabic ? 'السلة' : 'Cart'}</span>
@@ -1267,20 +1292,24 @@ function CategoryPageView({
 
 function ProductDetailView({
   isArabic,
+  theme,
   product,
   cartCount,
   onBack,
   onAddToCart,
   onOpenCart,
   onToggleLanguage,
+  onToggleTheme,
 }: {
   isArabic: boolean;
+  theme: Theme;
   product: Product;
   cartCount: number;
   onBack: () => void;
   onAddToCart: (product: Product) => void;
   onOpenCart: () => void;
   onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 }) {
   const language: Language = isArabic ? 'ar' : 'en';
   const images = (product.images?.length ? product.images : [product.image]).filter(
@@ -1301,6 +1330,7 @@ function ProductDetailView({
           <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
         </button>
         <div className="product-detail-actions">
+          <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
           <button type="button" className="language-toggle" onClick={onToggleLanguage}>{isArabic ? 'English' : 'العربية'}</button>
           <button type="button" className="bag-button icon-button" onClick={onOpenCart} aria-label={isArabic ? 'السلة' : 'Cart'}>
             <ShoppingBag size={19} /><span className="bag-label">{isArabic ? 'السلة' : 'Cart'}</span>
@@ -1367,6 +1397,7 @@ function ProductDetailView({
 
 function ComparisonView({
   isArabic,
+  theme,
   products,
   comparedIds,
   onRemove,
@@ -1374,8 +1405,10 @@ function ComparisonView({
   onToggle,
   onBack,
   onOpenProduct,
+  onToggleTheme,
 }: {
   isArabic: boolean;
+  theme: Theme;
   products: Product[];
   comparedIds: number[];
   onRemove: (id: number) => void;
@@ -1383,6 +1416,7 @@ function ComparisonView({
   onToggle: (id: number) => void;
   onBack: () => void;
   onOpenProduct: (product: Product) => void;
+  onToggleTheme: () => void;
 }) {
   const language: Language = isArabic ? 'ar' : 'en';
   const [query, setQuery] = useState('');
@@ -1406,7 +1440,10 @@ function ComparisonView({
         <button type="button" className="category-page-brand" onClick={onBack}>
           <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
         </button>
-        <button type="button" className="comparison-back" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Back to store'}<ArrowLeft size={15} /></button>
+        <div className="comparison-header-actions">
+          <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
+          <button type="button" className="comparison-back" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Back to store'}<ArrowLeft size={15} /></button>
+        </div>
       </header>
       <section className="comparison-content">
         <div className="comparison-heading">
@@ -1492,12 +1529,16 @@ type AdminSummary = {
 
 function AdminDashboardView({
   isArabic,
+  theme,
   onBack,
   onLogout,
+  onToggleTheme,
 }: {
   isArabic: boolean;
+  theme: Theme;
   onBack: () => void;
   onLogout: () => void;
+  onToggleTheme: () => void;
 }) {
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [error, setError] = useState('');
@@ -1539,6 +1580,7 @@ function AdminDashboardView({
           <span className="brand-mark"><span /></span><span className="brand-word">SPECOR<span className="brand-period">.</span></span>
         </button>
         <div className="admin-top-actions">
+          <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
           <button type="button" onClick={onBack}>{isArabic ? 'العودة للمتجر' : 'Back to store'}</button>
           <button type="button" className="admin-signout" onClick={onLogout}><LogOut size={15} />{isArabic ? 'تسجيل الخروج' : 'Sign out'}</button>
         </div>
@@ -1589,6 +1631,15 @@ export default function App() {
   const products = useCatalog();
   const storeCategories = useCategories();
   const [language, setLanguage] = useState<Language>('ar');
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = window.localStorage.getItem('specor-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
   const [view, setView] = useState<'store' | 'dashboard' | 'admin'>(() => (
     window.location.pathname === '/store-admin'
       ? 'admin'
@@ -1641,6 +1692,7 @@ export default function App() {
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const isArabic = language === 'ar';
   const t = copy[language];
+  const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark');
   const announcements = isArabic
     ? [
         'توصيل مجاني للطلبات فوق 500 ر.س · تسوّق بثقة مع SPECOR',
@@ -1656,6 +1708,15 @@ export default function App() {
         'Secure cash on delivery · Easy and convenient',
         'Handpicked choices · Quality that fits you',
       ];
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('specor-theme', theme);
+    } catch {
+      // Keep the in-memory choice when storage is unavailable.
+    }
+  }, [theme]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -2051,6 +2112,7 @@ export default function App() {
       return (
         <ProductDetailView
           isArabic={isArabic}
+          theme={theme}
           product={detailProduct}
           cartCount={cartCount}
           onBack={() => {
@@ -2073,6 +2135,7 @@ export default function App() {
             });
           }}
           onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
+          onToggleTheme={toggleTheme}
         />
       );
     }
@@ -2082,6 +2145,7 @@ export default function App() {
     return (
       <ComparisonView
         isArabic={isArabic}
+        theme={theme}
         products={products}
         comparedIds={compared}
         onRemove={(id) => toggleCompare(id)}
@@ -2096,6 +2160,7 @@ export default function App() {
           setView('store');
         }}
         onOpenProduct={openProduct}
+        onToggleTheme={toggleTheme}
       />
     );
   }
@@ -2108,8 +2173,10 @@ export default function App() {
       return (
         <AdminDashboardView
           isArabic={isArabic}
+          theme={theme}
           onBack={() => { window.history.replaceState({}, '', '/'); setView('store'); }}
           onLogout={() => void handleLogout()}
+          onToggleTheme={toggleTheme}
         />
       );
     }
@@ -2130,6 +2197,7 @@ export default function App() {
     return (
       <CategoryPageView
         isArabic={isArabic}
+        theme={theme}
         categoryId={categoryPage}
         products={products}
         storeCategories={storeCategories}
@@ -2137,6 +2205,7 @@ export default function App() {
         onBack={returnToStore}
         onOpenCategory={openCategoryPage}
         onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
+        onToggleTheme={toggleTheme}
         onOpenCart={openCartFromCategory}
         onAddToCart={(product) => void handleAddToCart(product)}
         onOpenProduct={openProduct}
@@ -2148,6 +2217,7 @@ export default function App() {
     return (
       <DashboardView
         isArabic={isArabic}
+        theme={theme}
         user={apiUser}
         storeCategories={storeCategories}
         cartCount={cartCount}
@@ -2169,6 +2239,7 @@ export default function App() {
         onAddToCart={(product) => void handleAddToCart(product)}
         onProfileUpdated={(updated) => setApiUser(updated)}
         onToggleLanguage={() => setLanguage(isArabic ? 'en' : 'ar')}
+        onToggleTheme={toggleTheme}
       />
     );
   }
@@ -2236,6 +2307,7 @@ export default function App() {
             >
               <span className="language-globe">文</span>{t.language}
             </button>
+            <ThemeToggle isArabic={isArabic} theme={theme} onToggle={toggleTheme} />
             <span className="header-divider" aria-hidden="true" />
             <button
               type="button"
