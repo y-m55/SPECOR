@@ -14,10 +14,16 @@ RUN apt-get update \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
-COPY backend/ /app/backend/
+RUN addgroup --system app \
+    && adduser --system --ingroup app app
 
-RUN python manage.py collectstatic --noinput
+COPY --chown=app:app backend/ /app/backend/
+
+RUN mkdir -p /app/backend/staticfiles /app/backend/media \
+    && chown app:app /app/backend/staticfiles /app/backend/media
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"]
+USER app
+
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000"]

@@ -1,4 +1,5 @@
 .env
+.env.docker
 backend/media/
 .venv/
 venv/
@@ -14,5 +15,7 @@ build/
 coverage/
 .coverage
 *.tsbuildinfo
+frontend/playwright-report/
+frontend/test-results/
 .DS_Store
 Thumbs.db
