@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from PIL import Image
 
-from .models import validate_product_image
+from apps.catalog.models import validate_product_image
 
 
 class ProductImageValidationTests(SimpleTestCase):

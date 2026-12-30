@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
 from apps.catalog.models import Brand, Category, Product, ProductVariant
-from .models import Cart, CartItem
+from apps.carts.models import Cart, CartItem
 
 
 class CartApiTests(APITestCase):

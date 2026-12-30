@@ -4,7 +4,7 @@ from django.test import SimpleTestCase
 from rest_framework import status
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from .views import AdminSummaryView
+from apps.core.views import AdminSummaryView
 
 
 class AdminSummaryPermissionTests(SimpleTestCase):
