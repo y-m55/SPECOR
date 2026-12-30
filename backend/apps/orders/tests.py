@@ -9,7 +9,7 @@ from apps.carts.models import Cart, CartItem
 from apps.catalog.models import Brand, Category, Product, ProductVariant
 from apps.inventory.models import InventoryMovement
 from apps.orders.admin import OrderAdminForm
-from apps.orders.models import Order
+from apps.orders.models import Order, OrderReturn
 
 
 class OrderAdminTransitionTests(SimpleTestCase):
@@ -86,6 +86,17 @@ class CheckoutApiTests(APITestCase):
         self.assertEqual(InventoryMovement.objects.count(), 0)
         self.cart.refresh_from_db()
         self.assertEqual(self.cart.status, "active")
+
+    def test_customer_can_request_return_for_owned_order(self):
+        checkout = self.client.post("/api/orders/checkout/", self.shipping, format="json")
+        order_id = checkout.data["id"]
+        response = self.client.post(
+            "/api/orders/returns/",
+            {"order": order_id, "reason": "Changed my mind", "refund_amount": "3000.00"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(OrderReturn.objects.filter(order_id=order_id).count(), 1)
 
     def test_checkout_rejects_online_payment_until_provider_is_configured(self):
         response = self.client.post(

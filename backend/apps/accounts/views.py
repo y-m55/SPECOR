@@ -220,6 +220,14 @@ class PasswordResetConfirmView(APIView):
         account_token.user.save(update_fields=["password"])
         account_token.used_at = timezone.now()
         account_token.save(update_fields=["used_at"])
+        user_id = str(account_token.user.id)
+        for session in Session.objects.all():
+            try:
+                data = session.get_decoded()
+            except Exception:
+                continue
+            if str(data.get("_auth_user_id")) == user_id:
+                session.delete()
         return Response({"detail": "Password reset successfully."})
 
 

@@ -118,3 +118,33 @@ class CouponCategory(models.Model):
     class Meta:
         db_table = "coupon_categories"
         unique_together = [("coupon", "category")]
+
+
+class OrderReturn(models.Model):
+    STATUSES = [
+        ("requested", "Requested"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("refunded", "Refunded"),
+    ]
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="returns")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="return_requests",
+    )
+    status = models.CharField(max_length=16, choices=STATUSES, default="requested")
+    reason = models.TextField()
+    refund_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    admin_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "order_returns"
+        indexes = [
+            models.Index(fields=["order", "-created_at"], name="return_order_created_idx"),
+        ]

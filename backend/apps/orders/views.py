@@ -15,12 +15,13 @@ from apps.inventory.models import InventoryMovement
 from apps.accounts.permissions import HasSpecorPermission
 from apps.accounts.audit import log_audit
 
-from .models import Coupon, CouponCategory, CouponProduct, Order, OrderItem
+from .models import Coupon, CouponCategory, CouponProduct, Order, OrderItem, OrderReturn
 from .serializers import (
     AdminOrderStatusSerializer,
     CheckoutSerializer,
     CouponSerializer,
     OrderSerializer,
+    OrderReturnSerializer,
 )
 
 
@@ -249,3 +250,41 @@ class CouponViewSet(viewsets.ModelViewSet):
     serializer_class = CouponSerializer
     specor_permission = "promotions"
     permission_classes = [HasSpecorPermission]
+
+
+class OrderReturnViewSet(viewsets.ModelViewSet):
+    queryset = OrderReturn.objects.select_related("order", "requested_by").order_by("-created_at")
+    serializer_class = OrderReturnSerializer
+    specor_permission = "orders"
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [permissions.IsAuthenticated()]
+        return [HasSpecorPermission()]
+
+    def perform_create(self, serializer):
+        order = serializer.validated_data["order"]
+        if order.user_id != getattr(self.request.user, "id", None):
+            raise ValidationError({"order": "You can only request returns for your own orders."})
+        serializer.save(requested_by=self.request.user)
+
+    def perform_update(self, serializer):
+        previous_status = serializer.instance.status
+        return_request = serializer.save()
+        if previous_status != "refunded" and return_request.status == "refunded":
+            with transaction.atomic():
+                items = OrderItem.objects.filter(order=return_request.order).exclude(variant__isnull=True)
+                movements = []
+                for item in items:
+                    variant = ProductVariant.objects.select_for_update().get(pk=item.variant_id)
+                    variant.stock_quantity += item.quantity
+                    variant.save(update_fields=["stock_quantity"])
+                    movements.append(InventoryMovement(
+                        variant=variant,
+                        quantity_change=item.quantity,
+                        reason="return",
+                        reference=return_request.order.order_number,
+                        created_by=self.request.user,
+                        note="Stock returned after approved refund.",
+                    ))
+                InventoryMovement.objects.bulk_create(movements)

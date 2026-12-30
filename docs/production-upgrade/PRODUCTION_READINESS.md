@@ -16,6 +16,9 @@ The repository is substantially complete for local commercial operations, but is
 - Staff role permission backend.
 - Password reset and email verification tokens.
 - TOTP MFA backend.
+- React admin CRUD and image/CMS/coupon forms.
+- PDF/Excel reporting.
+- Desktop/mobile Playwright storefront verification.
 - Docker assets and CI configuration.
 
 ## Production Blockers

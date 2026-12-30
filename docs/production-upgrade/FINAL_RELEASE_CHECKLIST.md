@@ -18,7 +18,7 @@
 | React brand create/edit/delete | IMPLEMENTED | Brand editor modal and ModelViewSet |
 | Product variant CRUD | IMPLEMENTED | Variant editor and `/api/catalog/variants/` |
 | Product image CRUD API | IMPLEMENTED | `/api/catalog/images/` |
-| React product multiple-image management UI | PARTIAL | Backend API exists; complete image-order UI is not final |
+| React product multiple-image management UI | IMPLEMENTED | Upload, existing image ordering and primary selection controls |
 | Coupon create/edit/delete UI | IMPLEMENTED | Coupon editor modal |
 | Coupon backend validation | IMPLEMENTED | Checkout coupon validation |
 | Banner create/edit/delete UI | IMPLEMENTED | CMS banner editor |
@@ -38,8 +38,8 @@
 | Product variant selector | IMPLEMENTED | Product detail variant select |
 | Real catalog assistant | IMPLEMENTED | `/api/assistant/recommend/` |
 | Verified purchase reviews API | IMPLEMENTED | Review create route |
-| Review storefront UI | NOT_IMPLEMENTED | API is present, customer review UI remains |
-| Server-side sorting UI | NOT_IMPLEMENTED | Backend OrderingFilter exists but no complete storefront control |
+| Review storefront UI | IMPLEMENTED | Approved reviews display and submitted review form |
+| Server-side sorting UI | NOT_IMPLEMENTED | Backend supports ordering but no complete storefront sort control |
 
 ## Reports and Payments
 
@@ -64,7 +64,7 @@
 | Email verification UI | IMPLEMENTED | Dashboard action |
 | MFA setup/enable/disable backend | IMPLEMENTED | TOTP endpoints |
 | MFA login challenge | IMPLEMENTED | LoginSerializer TOTP enforcement |
-| MFA setup UI | NOT_IMPLEMENTED | Backend endpoints exist but no admin enrollment screen |
+| MFA setup UI | IMPLEMENTED | Admin panel prompt-based TOTP setup/enable |
 | Logout-all sessions | IMPLEMENTED | Backend endpoint |
 | Full role API matrix | TESTED partly | Three role mapping tests pass; DB suite remains unexecuted |
 
@@ -77,6 +77,7 @@
 | Migration plan | VERIFIED | No planned migration operations |
 | Frontend build | VERIFIED | npm build passes |
 | Django check | VERIFIED | manage.py check passes |
+| Playwright Desktop/Mobile | TESTED | 6 storefront E2E tests passed |
 | Full database test suite | BLOCKED | PostgreSQL role lacks test database creation permission |
 
 ## Quality

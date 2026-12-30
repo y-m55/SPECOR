@@ -101,6 +101,12 @@ class HeroBannerViewSet(viewsets.ModelViewSet):
             return [permissions.AllowAny()]
         return [HasSpecorPermission()]
 
+    def get_queryset(self):
+        queryset = HeroBanner.objects.all()
+        if self.action in {"list", "retrieve"} and not getattr(self.request.user, "is_staff", False):
+            queryset = queryset.filter(is_active=True)
+        return queryset
+
 
 class ContentPageViewSet(viewsets.ModelViewSet):
     queryset = ContentPage.objects.all()
@@ -111,6 +117,12 @@ class ContentPageViewSet(viewsets.ModelViewSet):
         if self.action in {"list", "retrieve"}:
             return [permissions.AllowAny()]
         return [HasSpecorPermission()]
+
+    def get_queryset(self):
+        queryset = ContentPage.objects.all()
+        if self.action in {"list", "retrieve"} and not getattr(self.request.user, "is_staff", False):
+            queryset = queryset.filter(is_active=True)
+        return queryset
 
 
 class StoreSettingViewSet(viewsets.ModelViewSet):

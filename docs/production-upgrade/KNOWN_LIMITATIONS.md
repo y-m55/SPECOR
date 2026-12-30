@@ -3,9 +3,9 @@
 1. Docker and Compose could not be executed locally because Docker is not installed.
 2. Full database tests could not run because the local PostgreSQL role cannot create test databases.
 3. A real payment, shipping or SMTP provider is not configured.
-4. MFA setup backend is implemented, but the React MFA enrollment/disable screen is not complete.
-5. Review API is implemented, but the storefront review submission/display UI is not complete.
-6. Product image API exists, but the React product editor does not yet upload and reorder all images.
+4. MFA setup backend and prompt-based admin UI are implemented; no QR-code renderer is included.
+5. Review submission and approved display UI are implemented; moderation management is not complete in React.
+6. Product image upload and ordering UI is implemented.
 7. Return/refund records and UI are not implemented.
 8. Excel/PDF files are generated server-side; Arabic PDF glyphs require an available Unicode font in the runtime.
 9. SEO metadata and sitemap are not complete.

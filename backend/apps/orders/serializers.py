@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Coupon, Order, OrderItem
+from .models import Coupon, Order, OrderItem, OrderReturn
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -43,6 +43,16 @@ class CheckoutSerializer(serializers.Serializer):
 
 class AdminOrderStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=[item[0] for item in Order.STATUSES])
+
+
+class OrderReturnSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderReturn
+        fields = [
+            "id", "order", "requested_by", "status", "reason",
+            "refund_amount", "admin_note", "created_at", "updated_at",
+        ]
+        read_only_fields = ["id", "requested_by", "created_at", "updated_at"]
 
 
 class CouponSerializer(serializers.ModelSerializer):

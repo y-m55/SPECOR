@@ -8,8 +8,17 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 from apps.core.views import AdminSummaryView
+from django.contrib.sitemaps.views import sitemap
+from apps.core.sitemap import CategorySitemap, ProductSitemap
+from django.http import HttpResponse
+
+
+def robots(request):
+    return HttpResponse("User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n", content_type="text/plain")
 
 urlpatterns = [
+    path("sitemap.xml", sitemap, {"sitemaps": {"products": ProductSitemap, "categories": CategorySitemap}}, name="django-sitemap"),
+    path("robots.txt", robots, name="robots"),
     path("admin/", admin.site.urls),
     path("api/health/", include("apps.core.urls")),
     path("api/cms/", include("apps.core.cms_urls")),

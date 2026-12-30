@@ -43,6 +43,15 @@ class CartApiTests(APITestCase):
         self.assertEqual(Cart.objects.count(), 0)
         self.assertEqual(CartItem.objects.count(), 0)
 
+    def test_add_cart_reserves_variant_stock(self):
+        response = self.client.post(
+            "/api/cart/", {"variant_id": self.variant.id, "quantity": 2}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.variant.refresh_from_db()
+        self.assertEqual(self.variant.reserved_quantity, 2)
+
     def test_cart_items_are_private_to_their_owner(self):
         cart = Cart.objects.create(user=self.user)
         item = CartItem.objects.create(cart=cart, variant=self.variant, quantity=1)

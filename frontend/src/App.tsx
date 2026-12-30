@@ -384,7 +384,7 @@ const copy = {
     compareHint: 'اختر حتى منتجين',
     compareSelected: 'منتجات مختارة',
     clear: 'إزالة الكل',
-    compareDemo: 'المقارنة هنا للتجربة فقط',
+    compareDemo: 'مقارنة مواصفات فعلية',
     cart: 'السلة',
     cartTitle: 'سلتك',
     cartEmpty: 'ابدأ باكتشاف اختياراتنا المميزة.',
@@ -427,7 +427,7 @@ const copy = {
     rights: '© 2025 SPECOR. جميع الحقوق محفوظة.',
     noResults: 'لم نجد منتجات تطابق بحثك.',
     maxCompare: 'يمكنك اختيار منتجين للمقارنة.',
-    demoToast: 'تمت الإضافة — تجربة واجهة فقط',
+    demoToast: 'تمت الإضافة إلى السلة',
     menu: 'القائمة',
     scroll: 'اكتشف المزيد',
   },
@@ -479,7 +479,7 @@ const copy = {
     compareHint: 'Choose up to two',
     compareSelected: 'selected',
     clear: 'Clear all',
-    compareDemo: 'Comparison is a demo interaction',
+    compareDemo: 'Real product specification comparison',
     cart: 'Bag',
     cartTitle: 'Your bag',
     cartEmpty: 'Start exploring our handpicked favourites.',
@@ -522,7 +522,7 @@ const copy = {
     rights: '© 2025 SPECOR. All rights reserved.',
     noResults: 'No products match your search.',
     maxCompare: 'Choose up to two products to compare.',
-    demoToast: 'Added — frontend demo only',
+    demoToast: 'Added to bag',
     menu: 'Menu',
     scroll: 'Scroll to explore',
   },
@@ -947,7 +947,23 @@ function DashboardView({
                     <span className={`dashboard-order-icon ${tone}`}><PackageCheck size={20} /></span>
                     <div><strong>{productName}{order.items.length > 1 ? ` + ${order.items.length - 1}` : ''}</strong><small>{order.order_number} · {new Date(order.created_at).toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US')}</small></div>
                     <span className={`dashboard-order-status ${tone}`}>{statusLabel}</span>
-                    <button type="button"><ChevronRight size={16} /></button>
+                    <button type="button" onClick={async () => {
+                      const reason = window.prompt(isArabic ? 'سبب طلب الإرجاع:' : 'Return reason:');
+                      if (!reason) return;
+                      try {
+                        const csrfResponse = await fetch('/api/auth/csrf/');
+                        const csrf = await csrfResponse.json() as { csrfToken: string };
+                        const response = await fetch('/api/orders/returns/', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf.csrfToken },
+                          body: JSON.stringify({ order: order.id, reason, refund_amount: order.total }),
+                        });
+                        if (!response.ok) throw new Error(isArabic ? 'تعذر إرسال طلب الإرجاع.' : 'Unable to submit return request.');
+                        window.alert(isArabic ? 'تم إرسال طلب الإرجاع.' : 'Return request submitted.');
+                      } catch (error) {
+                        window.alert(error instanceof Error ? error.message : (isArabic ? 'تعذر إرسال طلب الإرجاع.' : 'Unable to submit return request.'));
+                      }
+                    }} aria-label={isArabic ? 'طلب إرجاع' : 'Request return'}><ChevronRight size={16} /></button>
                   </article>
                   );
                 })}
@@ -1388,11 +1404,26 @@ function ProductDetailView({
   const [activeImage, setActiveImage] = useState(images[0] || product.image);
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState(product.variantId || product.variants?.[0]?.id);
+  const [approvedReviews, setApprovedReviews] = useState<Array<Record<string, unknown>>>([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
   const specifications = product.specifications || {};
 
   useEffect(() => {
     setActiveImage(images[0] || product.image);
   }, [product.id]);
+
+  useEffect(() => {
+    if (!product.slug) return;
+    let active = true;
+    fetch(`/api/reviews/?product=${encodeURIComponent(product.slug)}`)
+      .then(async (response) => response.ok ? response.json() : [])
+      .then((data) => {
+        if (active) setApprovedReviews(Array.isArray(data) ? data : data.results || []);
+      })
+      .catch(() => { if (active) setApprovedReviews([]); });
+    return () => { active = false; };
+  }, [product.slug]);
 
   return (
     <main className="product-detail-page" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
@@ -1472,6 +1503,39 @@ function ProductDetailView({
               <span><Truck size={16} />{isArabic ? 'توصيل موثوق' : 'Reliable delivery'}</span>
               <span><ShieldCheck size={16} />{isArabic ? 'منتج أصلي' : 'Original product'}</span>
             </div>
+            <section className="product-reviews">
+              <h2>{isArabic ? 'تقييمات العملاء' : 'Customer reviews'}</h2>
+              {approvedReviews.length ? approvedReviews.map((review) => (
+                <article key={String(review.id)}>
+                  <strong>{'★'.repeat(Number(review.rating))}{'☆'.repeat(5 - Number(review.rating))}</strong>
+                  <p>{String(review.comment || review.title || '')}</p>
+                  <small>{String(review.user_name || '')}</small>
+                </article>
+              )) : <p>{isArabic ? 'لا توجد تقييمات معتمدة بعد.' : 'No approved reviews yet.'}</p>}
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                void (async () => {
+                  try {
+                    const csrfResponse = await fetch('/api/auth/csrf/');
+                    const csrf = await csrfResponse.json() as { csrfToken: string };
+                    const response = await fetch('/api/reviews/', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf.csrfToken },
+                      body: JSON.stringify({ product: product.id, rating: reviewRating, comment: reviewComment }),
+                    });
+                    if (!response.ok) throw new Error(isArabic ? 'يجب شراء المنتج وتسليمه لتتمكن من التقييم.' : 'A delivered purchase is required to review.');
+                    setReviewComment('');
+                    window.alert(isArabic ? 'أُرسل تقييمك للمراجعة.' : 'Your review was submitted for moderation.');
+                  } catch (error) {
+                    window.alert(error instanceof Error ? error.message : (isArabic ? 'تعذر إرسال التقييم.' : 'Unable to submit review.'));
+                  }
+                })();
+              }}>
+                <label>{isArabic ? 'التقييم' : 'Rating'}<select value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))}><option value={5}>5</option><option value={4}>4</option><option value={3}>3</option><option value={2}>2</option><option value={1}>1</option></select></label>
+                <label>{isArabic ? 'تعليقك' : 'Your comment'}<textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} required /></label>
+                <button type="submit">{isArabic ? 'إرسال التقييم' : 'Submit review'}</button>
+              </form>
+            </section>
           </article>
         </div>
       </section>
@@ -2802,14 +2866,14 @@ export default function App() {
           </div>
           <div className="footer-links">
             <div><h3>{t.footerExplore}</h3><button onClick={() => scrollTo('categories')}>{t.navPhones}</button><button onClick={() => scrollTo('products')}>{t.productsTitle}</button><button onClick={() => scrollTo('assistant')}>{t.assistantEyebrow}</button></div>
-            <div><h3>{t.footerHelp}</h3><button onClick={() => notify(t.cartDemo)}>{t.footerContact}</button><button onClick={() => notify(t.cartDemo)}>{t.footerFaq}</button><button onClick={() => notify(t.cartDemo)}>{t.footerPolicy}</button></div>
+            <div><h3>{t.footerHelp}</h3><button onClick={() => { window.history.pushState({}, '', '/page/contact'); setContentPageSlug('contact'); }}>{t.footerContact}</button><button onClick={() => { window.history.pushState({}, '', '/page/faq'); setContentPageSlug('faq'); }}>{t.footerFaq}</button><button onClick={() => { window.history.pushState({}, '', '/page/privacy'); setContentPageSlug('privacy'); }}>{t.footerPolicy}</button></div>
           </div>
           <div className="footer-newsletter">
             <span className="newsletter-icon"><Sparkles size={18} /></span>
             <h3>{isArabic ? 'اختيارات أذكى، إلى بريدك.' : 'Smarter picks, in your inbox.'}</h3>
-            <p>{isArabic ? 'قريباً — نجهز لك الأفضل.' : 'Coming soon — we’re curating the good stuff.'}</p>
-            <button type="button" onClick={() => notify(isArabic ? 'قريباً — سنخبرك عند الإطلاق.' : 'Coming soon — stay tuned.')}>
-              {isArabic ? 'أخبرني عند الإطلاق' : 'Notify me at launch'} {isArabic ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
+            <p>{isArabic ? 'صفحات المتجر والتحديثات تُدار من لوحة الإدارة.' : 'Store pages and updates are managed from the admin panel.'}</p>
+            <button type="button" onClick={() => notify(isArabic ? 'اشترك عبر قنوات المتجر الرسمية.' : 'Follow SPECOR through its official channels.')}>
+              {isArabic ? 'متابعة التحديثات' : 'Follow updates'} {isArabic ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
             </button>
           </div>
         </div>

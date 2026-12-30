@@ -53,6 +53,7 @@ const sections = [
   { id: 'brands', ar: 'العلامات', en: 'Brands', icon: BadgeCheck },
   { id: 'variants', ar: 'المتغيرات', en: 'Variants', icon: Boxes },
   { id: 'orders', ar: 'الطلبات', en: 'Orders', icon: ShoppingBag },
+  { id: 'returns', ar: 'المرتجعات', en: 'Returns', icon: ClipboardList },
   { id: 'customers', ar: 'العملاء', en: 'Customers', icon: Users },
   { id: 'inventory', ar: 'المخزون', en: 'Inventory', icon: Boxes },
   { id: 'coupons', ar: 'الخصومات', en: 'Coupons', icon: Tags },
@@ -117,6 +118,9 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
           if (active) setRows(Array.isArray(data.results) ? data.results : data);
         } else if (section === 'orders') {
           const data = await jsonRequest('/api/orders/admin/');
+          if (active) setRows(Array.isArray(data.results) ? data.results : data);
+        } else if (section === 'returns') {
+          const data = await jsonRequest('/api/orders/returns/');
           if (active) setRows(Array.isArray(data.results) ? data.results : data);
         } else if (section === 'customers') {
           const data = await jsonRequest(`/api/auth/admin/customers/${search ? `?search=${encodeURIComponent(search)}` : ''}`);
@@ -211,6 +215,30 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
     }
   };
 
+  const configureMfa = async () => {
+    try {
+      const token = await csrfToken();
+      const setup = await jsonRequest('/api/auth/mfa/setup/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': token },
+      }) as { secret: string; otpauth_uri: string; enabled: boolean };
+      const code = window.prompt(
+        `${isArabic ? 'أدخل رمز TOTP بعد إضافة المفتاح في تطبيق المصادقة:' : 'Enter a TOTP code after adding this setup key:'}\n${setup.secret}`,
+        '',
+      );
+      if (!code) return;
+      await jsonRequest('/api/auth/mfa/enable/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({ code }),
+      });
+      setError('');
+      window.alert(isArabic ? 'تم تفعيل MFA.' : 'MFA enabled.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to configure MFA');
+    }
+  };
+
   const openEditor = (kind: string, row?: Record<string, unknown>) => setEditor({ kind, row });
 
   const deleteRow = async (kind: string, row: Record<string, unknown>) => {
@@ -237,6 +265,46 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
   const submitEditor = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editor) return;
+    if (editor.kind === 'images') {
+      try {
+        const token = await csrfToken();
+        const form = event.currentTarget;
+        const existing = (editor.row?.images as Array<Record<string, unknown>> | undefined) || [];
+        for (const image of existing) {
+          const sortInput = form.elements.namedItem(`image-${String(image.id)}-sort`) as HTMLInputElement | null;
+          const primaryInput = form.elements.namedItem(`image-${String(image.id)}-primary`) as HTMLInputElement | null;
+          await jsonRequest(`/api/catalog/images/${String(image.id)}/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+            body: JSON.stringify({
+              sort_order: sortInput ? Number(sortInput.value) : Number(image.sort_order || 0),
+              is_primary: primaryInput ? primaryInput.checked : Boolean(image.is_primary),
+            }),
+          });
+        }
+        for (let index = 1; index <= 3; index += 1) {
+          const input = form.elements.namedItem(`image_file_${index}`) as HTMLInputElement | null;
+          const file = input?.files?.[0];
+          if (!file) continue;
+          const formData = new FormData();
+          formData.set('product', String(editor.row?.id));
+          formData.set('image_file', file);
+          formData.set('sort_order', String(index));
+          formData.set('is_primary', index === 1 ? 'true' : 'false');
+          await fetch('/api/catalog/images/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': token },
+            body: formData,
+          }).then(async (response) => {
+            if (!response.ok) throw new Error(`Image upload failed (${response.status})`);
+          });
+        }
+        setEditor(null);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Unable to manage images');
+      }
+      return;
+    }
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     const payload: Record<string, unknown> = {};
     Object.entries(values).forEach(([key, value]) => {
@@ -286,6 +354,21 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
   };
 
   const statusOptions = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+  const returnStatusOptions = ['requested', 'approved', 'rejected', 'refunded'];
+
+  const updateReturnStatus = async (row: Record<string, unknown>, status: string) => {
+    try {
+      const token = await csrfToken();
+      await jsonRequest(`/api/orders/returns/${row.id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({ status }),
+      });
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, status } : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update return');
+    }
+  };
 
   return (
     <main className="admin-panel" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
@@ -310,6 +393,7 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
             <strong>{isArabic ? sections.find((item) => item.id === section)?.ar : sections.find((item) => item.id === section)?.en}</strong>
           </div>
           <div className="admin-panel-actions">
+            <button type="button" onClick={() => void configureMfa()}>{isArabic ? 'MFA' : 'MFA'}</button>
             <button type="button" onClick={onToggleTheme} aria-pressed={theme === 'dark'}>
               {theme === 'dark' ? (isArabic ? 'الوضع الفاتح' : 'Light') : (isArabic ? 'الوضع الداكن' : 'Dark')}
             </button>
@@ -336,6 +420,23 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
                   <button type="button" onClick={() => setEditor(null)} aria-label={isArabic ? 'إغلاق' : 'Close'}><X size={18} /></button>
                 </div>
                 <div className="admin-editor-fields">
+                  {editor.kind === 'images' && (
+                    <>
+                      <div className="admin-editor-wide admin-image-existing">
+                        <strong>{isArabic ? 'الصور الحالية' : 'Existing images'}</strong>
+                        {(editor.row?.images as Array<Record<string, unknown>> | undefined || []).map((image) => (
+                          <div key={String(image.id)} className="admin-image-row">
+                            {Boolean(image.image_url) && <img src={String(image.image_url)} alt="" />}
+                            <label>{isArabic ? 'الترتيب' : 'Order'}<input name={`image-${String(image.id)}-sort`} type="number" defaultValue={String(image.sort_order || 0)} /></label>
+                            <label className="admin-editor-check"><input name={`image-${String(image.id)}-primary`} type="checkbox" defaultChecked={Boolean(image.is_primary)} />{isArabic ? 'رئيسية' : 'Primary'}</label>
+                          </div>
+                        ))}
+                      </div>
+                      {[1, 2, 3].map((index) => (
+                        <label className="admin-editor-wide" key={index}>{isArabic ? `صورة ${index}` : `Image ${index}`}<input name={`image_file_${index}`} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+                      ))}
+                    </>
+                  )}
                   {editor.kind === 'product' && (
                     <>
                       <label>{isArabic ? 'الاسم بالعربية' : 'Arabic name'}<input name="name_ar" defaultValue={String(editor.row?.name_ar || '')} required /></label>
@@ -486,6 +587,15 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
             </section>
           )}
 
+          {section === 'returns' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'خدمة ما بعد البيع' : 'After-sales'}</small><h2>{isArabic ? 'المرتجعات والاسترداد' : 'Returns and refunds'}</h2></div></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الطلب' : 'Order'}</th><th>{isArabic ? 'السبب' : 'Reason'}</th><th>{isArabic ? 'المبلغ' : 'Amount'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.order)}</td><td>{String(row.reason)}</td><td>{formatMoney(String(row.refund_amount))} SAR</td><td><select value={String(row.status)} onChange={(event) => void updateReturnStatus(row, event.target.value)}>{returnStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</select></td></tr>)}
+              </tbody></table></div>
+            </section>
+          )}
+
           {section === 'customers' && (
             <section className="admin-panel-card">
               <div className="admin-card-heading"><div><small>{isArabic ? 'قاعدة العملاء' : 'Customer base'}</small><h2>{isArabic ? 'العملاء' : 'Customers'}</h2></div></div>
@@ -512,7 +622,7 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
                 {rows.filter((row) => !search || getName(row).toLocaleLowerCase().includes(search.toLocaleLowerCase())).map((row) => {
                   const category = row.category as Record<string, unknown> | undefined;
                   const variants = row.variants as Array<Record<string, unknown>> | undefined;
-                  return <tr key={String(row.id)}><td>{getName(row)}</td><td>{isArabic ? String(category?.name_ar || '') : String(category?.name_en || '')}</td><td>{String(row.status || 'active')}</td><td>{variants?.[0] ? `${formatMoney(String(variants[0].price))} SAR` : '—'}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('product', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('product', row)}><Trash2 size={13} /></button></div></td></tr>;
+                  return <tr key={String(row.id)}><td>{getName(row)}</td><td>{isArabic ? String(category?.name_ar || '') : String(category?.name_en || '')}</td><td>{String(row.status || 'active')}</td><td>{variants?.[0] ? `${formatMoney(String(variants[0].price))} SAR` : '—'}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('product', row)}><Edit3 size={13} /></button><button type="button" onClick={() => openEditor('images', row)}>{isArabic ? 'صور' : 'Images'}</button><button type="button" onClick={() => void deleteRow('product', row)}><Trash2 size={13} /></button></div></td></tr>;
                 })}
               </tbody></table></div>
             </section>

@@ -10,25 +10,14 @@
 - Configure production AI provider if a generative provider is required.
 
 ## Functional Gaps
- - Complete React product multiple-image upload and ordering UI.
- - Complete review submission/display UI.
- - Add React MFA enrollment/disable screen.
- - Complete PDF export coverage for every report.
-
-- Add full React create/edit/delete forms for every admin entity.
+- Complete QR-code MFA renderer.
+- Complete review moderation UI in React.
+- Complete PDF export coverage for every additional report.
+- Add server-side storefront sort controls.
 - Add category/brand image and icon upload UI.
-- Add product multiple-image upload and ordering UI.
-- Add invoice PDF generation.
 - Add customer 360 order/address UI with full detail.
-- Add report export UI for Excel/PDF.
-- Add banner and CMS live storefront rendering for managed content.
-- Add review UI to the storefront and approved review display.
-- Add product variant selector UI.
-- Add server-side sorting UI and advanced filters.
-- Add password-change UI and email-verification UI.
-- Add MFA for staff accounts.
-- Add inventory reservation/expiration management.
-- Add refund/return workflow and payment lifecycle.
+- Add inventory reservation expiration job.
+- Complete payment refund-provider integration.
 
 ## Testing and Verification
 
