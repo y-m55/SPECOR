@@ -9,6 +9,8 @@
 - Image validation tests: 3/3 passed.
 - Frontend production build.
 - pytest collection: 16 tests collected.
+- pytest collection increased to 19 tests.
+- 8 focused Django tests passed for role permissions and image validation.
 
 ## Not Completed
 

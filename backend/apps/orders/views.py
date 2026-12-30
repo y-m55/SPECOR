@@ -158,7 +158,8 @@ class CheckoutView(APIView):
                     line_total=line_total,
                 )
                 variant.stock_quantity -= item.quantity
-                variant.save(update_fields=["stock_quantity"])
+                variant.reserved_quantity = max(0, variant.reserved_quantity - item.quantity)
+                variant.save(update_fields=["stock_quantity", "reserved_quantity"])
                 movements.append(
                     InventoryMovement(
                         variant=variant,

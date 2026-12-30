@@ -13,6 +13,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", include("apps.core.urls")),
     path("api/cms/", include("apps.core.cms_urls")),
+    path("api/reports/", include("apps.core.report_urls")),
     path("api/admin/summary/", AdminSummaryView.as_view(), name="admin-summary"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/catalog/", include("apps.catalog.urls")),

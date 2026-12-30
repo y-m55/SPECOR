@@ -77,6 +77,7 @@ type Product = {
   descriptionAr?: string;
   specifications?: Record<string, unknown>;
   tone: string;
+  variants?: Array<{ id: number; name: string; price: number; oldPrice?: number; stock: number }>;
 };
 
 type ApiUser = {
@@ -585,6 +586,16 @@ function useCatalog() {
             description: typeof item.description_en === 'string' ? item.description_en : '',
             descriptionAr: typeof item.description_ar === 'string' ? item.description_ar : '',
             specifications: typeof item.specifications === 'object' && item.specifications ? item.specifications as Record<string, unknown> : {},
+            variants: (variants || []).flatMap((entry): Array<{ id: number; name: string; price: number; oldPrice?: number; stock: number }> => {
+              if (typeof entry.id !== 'number') return [];
+              return [{
+                id: entry.id,
+                name: typeof entry.variant_name === 'string' ? entry.variant_name : '',
+                price: Number(entry.price),
+                oldPrice: entry.compare_at_price ? Number(entry.compare_at_price) : undefined,
+                stock: typeof entry.available_quantity === 'number' ? entry.available_quantity : 0,
+              }];
+            }),
             tone: 'product-tone-lilac',
           }];
         });
@@ -595,6 +606,7 @@ function useCatalog() {
       });
     return () => { active = false; };
   }, []);
+
 
   return products;
 }
@@ -949,6 +961,32 @@ function DashboardView({
                 <button type="button" className="account-edit-button" onClick={() => setProfileEditing((current) => !current)}>
                   {profileEditing ? (isArabic ? 'إلغاء' : 'Cancel') : (isArabic ? 'تعديل البيانات' : 'Edit details')}
                 </button>
+                <button type="button" className="account-edit-button" onClick={async () => {
+                  try {
+                    const csrfResponse = await fetch('/api/auth/csrf/');
+                    const csrf = await csrfResponse.json() as { csrfToken: string };
+                    await fetch('/api/auth/verify-email/request/', { method: 'POST', headers: { 'X-CSRFToken': csrf.csrfToken } });
+                    window.alert(isArabic ? 'تم إرسال رابط التحقق إن كانت خدمة البريد مهيأة.' : 'Verification instructions sent if email delivery is configured.');
+                  } catch {
+                    window.alert(isArabic ? 'تعذر إرسال بريد التحقق.' : 'Unable to send verification email.');
+                  }
+                }}>{isArabic ? 'تأكيد البريد' : 'Verify email'}</button>
+                <button type="button" className="account-edit-button" onClick={async () => {
+                  const email = window.prompt(isArabic ? 'أدخل بريدك لإرسال رابط إعادة التعيين' : 'Enter your email to receive reset instructions', user.email);
+                  if (!email) return;
+                  try {
+                    const csrfResponse = await fetch('/api/auth/csrf/');
+                    const csrf = await csrfResponse.json() as { csrfToken: string };
+                    await fetch('/api/auth/password-reset/request/', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf.csrfToken },
+                      body: JSON.stringify({ email }),
+                    });
+                    window.alert(isArabic ? 'إذا كان الحساب موجوداً ستصلك التعليمات.' : 'If the account exists, reset instructions were sent.');
+                  } catch {
+                    window.alert(isArabic ? 'تعذر إرسال تعليمات إعادة التعيين.' : 'Unable to send reset instructions.');
+                  }
+                }}>{isArabic ? 'إعادة كلمة المرور' : 'Reset password'}</button>
               </div>
               {profileError && <p className="account-settings-error" role="alert">{profileError}</p>}
               <div className="account-settings-layout">
@@ -1225,6 +1263,15 @@ function CategoryPageView({
             description: typeof item.description_en === 'string' ? item.description_en : '',
             descriptionAr: typeof item.description_ar === 'string' ? item.description_ar : '',
             specifications: typeof item.specifications === 'object' && item.specifications ? item.specifications as Record<string, unknown> : {},
+            variants: (variants || []).flatMap((entry): Array<{ id: number; name: string; price: number; oldPrice?: number; stock: number }> =>
+              typeof entry.id === 'number' ? [{
+                id: entry.id,
+                name: typeof entry.variant_name === 'string' ? entry.variant_name : '',
+                price: Number(entry.price),
+                oldPrice: entry.compare_at_price ? Number(entry.compare_at_price) : undefined,
+                stock: typeof entry.available_quantity === 'number' ? entry.available_quantity : 0,
+              }] : []
+            ),
             tone: 'product-tone-lilac',
           }];
         });
@@ -1340,6 +1387,7 @@ function ProductDetailView({
   ).slice(0, 8);
   const [activeImage, setActiveImage] = useState(images[0] || product.image);
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState(product.variantId || product.variants?.[0]?.id);
   const specifications = product.specifications || {};
 
   useEffect(() => {
@@ -1397,6 +1445,18 @@ function ProductDetailView({
                 ))}
               </dl>
             )}
+            {product.variants && product.variants.length > 1 && (
+              <label className="product-variant-picker">
+                {isArabic ? 'اختر المتغير' : 'Choose variant'}
+                <select value={selectedVariantId} onChange={(event) => setSelectedVariantId(Number(event.target.value))}>
+                  {product.variants.map((variant) => (
+                    <option key={variant.id} value={variant.id} disabled={variant.stock <= 0}>
+                      {variant.name} — {formatPrice(variant.price, language)} {isArabic ? 'ر.س' : 'SAR'}{variant.stock <= 0 ? (isArabic ? ' — نفد' : ' — out') : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="product-detail-purchase">
               <div className="product-quantity" aria-label={isArabic ? 'الكمية' : 'Quantity'}>
                 <button type="button" onClick={() => setQuantity((current) => Math.max(1, current - 1))} aria-label={isArabic ? 'تقليل الكمية' : 'Decrease quantity'}>−</button>
@@ -1404,7 +1464,8 @@ function ProductDetailView({
                 <button type="button" onClick={() => setQuantity((current) => current + 1)} aria-label={isArabic ? 'زيادة الكمية' : 'Increase quantity'}>+</button>
               </div>
               <button type="button" className="button product-detail-add" onClick={() => {
-                for (let index = 0; index < quantity; index += 1) onAddToCart(product);
+                const selected = { ...product, variantId: selectedVariantId };
+                for (let index = 0; index < quantity; index += 1) onAddToCart(selected);
               }}><ShoppingBag size={18} />{isArabic ? 'أضف للسلة' : 'Add to cart'}</button>
             </div>
             <div className="product-detail-trust">
@@ -1690,6 +1751,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authMfaCode, setAuthMfaCode] = useState('');
   const [authFirstName, setAuthFirstName] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -1714,6 +1776,12 @@ export default function App() {
   const [assistantAnswer, setAssistantAnswer] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [cmsBanners, setCmsBanners] = useState<Array<Record<string, unknown>>>([]);
+  const [contentPageSlug, setContentPageSlug] = useState<string | null>(() => {
+    const match = window.location.pathname.match(/^\/page\/([a-z0-9][a-z0-9-]*)\/?$/);
+    return match?.[1] || null;
+  });
+  const [contentPage, setContentPage] = useState<Record<string, unknown> | null>(null);
   const isArabic = language === 'ar';
   const t = copy[language];
   const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark');
@@ -1741,6 +1809,22 @@ export default function App() {
       // Keep the in-memory choice when storage is unavailable.
     }
   }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/cms/banners/')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Unable to load store banners');
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        const rows = Array.isArray(data) ? data : (data.results || []);
+        setCmsBanners(rows.filter((row: Record<string, unknown>) => row.is_active));
+      })
+      .catch(() => { if (active) setCmsBanners([]); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -1786,6 +1870,8 @@ export default function App() {
       setCategoryPage(match?.[1] || null);
       const productMatch = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
       setProductSlug(productMatch ? decodeURIComponent(productMatch[1]) : null);
+      const pageMatch = window.location.pathname.match(/^\/page\/([a-z0-9][a-z0-9-]*)\/?$/);
+      setContentPageSlug(pageMatch?.[1] || null);
       if (window.location.pathname === '/dashboard' || window.location.pathname.startsWith('/dashboard/')) {
         setView('dashboard');
         setCategoryPage(null);
@@ -1846,6 +1932,15 @@ export default function App() {
           description: typeof item.description_en === 'string' ? item.description_en : '',
           descriptionAr: typeof item.description_ar === 'string' ? item.description_ar : '',
           specifications: typeof item.specifications === 'object' && item.specifications ? item.specifications as Record<string, unknown> : {},
+          variants: (variants || []).flatMap((entry): Array<{ id: number; name: string; price: number; oldPrice?: number; stock: number }> =>
+            typeof entry.id === 'number' ? [{
+              id: entry.id,
+              name: typeof entry.variant_name === 'string' ? entry.variant_name : '',
+              price: Number(entry.price),
+              oldPrice: entry.compare_at_price ? Number(entry.compare_at_price) : undefined,
+              stock: typeof entry.available_quantity === 'number' ? entry.available_quantity : 0,
+            }] : []
+          ),
           tone: 'product-tone-lilac',
         });
       })
@@ -1962,14 +2057,18 @@ export default function App() {
         body: JSON.stringify({
           email: authEmail,
           password: authPassword,
+          mfa_code: authMfaCode,
           ...(authMode === 'register' ? { first_name: authFirstName } : {}),
         }),
       });
-      const result = await response.json() as ApiUser | { detail?: string | string[]; email?: string[]; password?: string[] };
+      const result = await response.json() as ApiUser | { detail?: string | string[]; email?: string[]; password?: string[]; mfa_required?: string };
       if (!response.ok) {
         const detailValue = 'detail' in result ? result.detail : undefined;
+        const mfaRequired = 'mfa_required' in result ? result.mfa_required : undefined;
         const detailMessage = Array.isArray(detailValue) ? detailValue[0] : detailValue;
-        const message = detailMessage
+        const message = mfaRequired
+          ? mfaRequired
+          : detailMessage
           ? detailMessage
           : 'email' in result && result.email?.[0]
             ? result.email[0]
@@ -2136,6 +2235,23 @@ export default function App() {
       notify(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل السلة.' : 'Unable to load your cart.'));
     });
   };
+
+  if (contentPageSlug) {
+    return (
+      <main className="cms-content-page" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
+        <header className="cms-content-header"><button type="button" onClick={() => { window.history.replaceState({}, '', '/'); setContentPageSlug(null); setContentPage(null); }}><span className="brand-mark"><span /></span><span className="brand-word">SPECOR.</span></button></header>
+        <section className="cms-content-body">
+          {contentPage ? (
+            <>
+              <p className="eyebrow"><span className="eyebrow-dot" />SPECOR</p>
+              <h1>{isArabic ? String(contentPage.title_ar) : String(contentPage.title_en)}</h1>
+              <p>{isArabic ? String(contentPage.body_ar || '') : String(contentPage.body_en || '')}</p>
+            </>
+          ) : <p>{isArabic ? 'تعذر تحميل الصفحة.' : 'Unable to load this page.'}</p>}
+        </section>
+      </main>
+    );
+  }
 
   if (productSlug) {
     const detailProduct = directProduct || products.find((product) => product.slug === productSlug);
@@ -2416,6 +2532,22 @@ export default function App() {
           <span>{t.scroll}</span><span className="scroll-cue-line" />
         </button>
       </section>
+
+      {cmsBanners.length > 0 && (
+        <section className="cms-banner-strip" aria-label={isArabic ? 'إعلانات المتجر' : 'Store promotions'}>
+          {cmsBanners.map((banner) => (
+            <article className="cms-banner-card" key={String(banner.id)}>
+              {(Boolean(banner.image_url) || Boolean(banner.image)) && <img src={String(banner.image_url || banner.image)} alt={isArabic ? String(banner.title_ar) : String(banner.title_en)} />}
+              <div>
+                <small>{isArabic ? 'عرض SPECOR' : 'SPECOR promotion'}</small>
+                <h2>{isArabic ? String(banner.title_ar) : String(banner.title_en)}</h2>
+                <p>{isArabic ? String(banner.description_ar || '') : String(banner.description_en || '')}</p>
+                {Boolean(banner.button_url) && <a href={String(banner.button_url)}>{isArabic ? String(banner.button_label_ar || 'تسوق الآن') : String(banner.button_label_en || 'Shop now')}</a>}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
 
       <section className="category-section section-shell" id="categories">
         <div className="section-heading">
@@ -2763,6 +2895,7 @@ export default function App() {
               )}
               <label>{isArabic ? 'البريد الإلكتروني' : 'Email'}<input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" required /></label>
               <label>{isArabic ? 'كلمة المرور' : 'Password'}<input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={authMode === 'register' ? 10 : undefined} required /></label>
+              {authMode === 'login' && <label>{isArabic ? 'رمز MFA للإدارة' : 'Admin MFA code'}<input value={authMfaCode} onChange={(event) => setAuthMfaCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder={isArabic ? 'اختياري إذا مفعّل' : 'Optional if enabled'} /></label>}
               {authError && <p className="auth-error" role="alert">{authError}</p>}
               <button type="submit" className="button button-lime" disabled={authBusy}>{authBusy ? (isArabic ? 'جارٍ التحقق...' : 'Please wait...') : authMode === 'login' ? (isArabic ? 'تسجيل الدخول' : 'Sign in') : (isArabic ? 'إنشاء الحساب' : 'Create account')}</button>
             </form>

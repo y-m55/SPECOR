@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Activity,
   BadgeCheck,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CircleDollarSign,
   ClipboardList,
+  Edit3,
   LayoutDashboard,
   LogOut,
   PackageCheck,
@@ -13,6 +14,8 @@ import {
   Settings,
   ShoppingBag,
   Tags,
+  Plus,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -46,11 +49,15 @@ type Summary = {
 const sections = [
   { id: 'dashboard', ar: 'لوحة التحكم', en: 'Dashboard', icon: LayoutDashboard },
   { id: 'products', ar: 'المنتجات', en: 'Products', icon: PackageCheck },
+  { id: 'categories', ar: 'التصنيفات', en: 'Categories', icon: Tags },
+  { id: 'brands', ar: 'العلامات', en: 'Brands', icon: BadgeCheck },
+  { id: 'variants', ar: 'المتغيرات', en: 'Variants', icon: Boxes },
   { id: 'orders', ar: 'الطلبات', en: 'Orders', icon: ShoppingBag },
   { id: 'customers', ar: 'العملاء', en: 'Customers', icon: Users },
   { id: 'inventory', ar: 'المخزون', en: 'Inventory', icon: Boxes },
   { id: 'coupons', ar: 'الخصومات', en: 'Coupons', icon: Tags },
   { id: 'cms', ar: 'المحتوى', en: 'Content', icon: Activity },
+  { id: 'pages', ar: 'الصفحات', en: 'Pages', icon: ClipboardList },
   { id: 'settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
   { id: 'audit', ar: 'سجل التدقيق', en: 'Audit log', icon: ClipboardList },
 ] as const;
@@ -79,6 +86,13 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [editor, setEditor] = useState<{ kind: string; row?: Record<string, unknown> } | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<Record<string, unknown> | null>(null);
+  const [catalogOptions, setCatalogOptions] = useState<{ categories: Array<Record<string, unknown>>; brands: Array<Record<string, unknown>>; products: Array<Record<string, unknown>> }>({
+    categories: [],
+    brands: [],
+    products: [],
+  });
 
   useEffect(() => {
     let active = true;
@@ -92,6 +106,15 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
         } else if (section === 'products') {
           const data = await jsonRequest('/api/catalog/products/?page_size=100');
           if (active) setRows(Array.isArray(data.results) ? data.results : []);
+        } else if (section === 'categories') {
+          const data = await jsonRequest('/api/catalog/categories/');
+          if (active) setRows(Array.isArray(data) ? data : data.results || []);
+        } else if (section === 'brands') {
+          const data = await jsonRequest('/api/catalog/brands/');
+          if (active) setRows(Array.isArray(data) ? data : data.results || []);
+        } else if (section === 'variants') {
+          const data = await jsonRequest('/api/catalog/variants/');
+          if (active) setRows(Array.isArray(data.results) ? data.results : data);
         } else if (section === 'orders') {
           const data = await jsonRequest('/api/orders/admin/');
           if (active) setRows(Array.isArray(data.results) ? data.results : data);
@@ -106,6 +129,9 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
           if (active) setRows(Array.isArray(data.results) ? data.results : data);
         } else if (section === 'cms') {
           const data = await jsonRequest('/api/cms/banners/');
+          if (active) setRows(Array.isArray(data.results) ? data.results : data);
+        } else if (section === 'pages') {
+          const data = await jsonRequest('/api/cms/pages/');
           if (active) setRows(Array.isArray(data.results) ? data.results : data);
         } else if (section === 'settings') {
           const data = await jsonRequest('/api/cms/settings/');
@@ -124,8 +150,34 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
     return () => { active = false; };
   }, [section, search]);
 
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      jsonRequest('/api/catalog/categories/'),
+      jsonRequest('/api/catalog/brands/'),
+      jsonRequest('/api/catalog/products/?page_size=100'),
+    ]).then(([categories, brands, products]) => {
+      if (!active) return;
+      setCatalogOptions({
+        categories: Array.isArray(categories) ? categories : [],
+        brands: Array.isArray(brands) ? brands : [],
+        products: Array.isArray((products as { results?: Array<Record<string, unknown>> }).results)
+          ? ((products as { results: Array<Record<string, unknown>> }).results)
+          : [],
+      });
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   const formatMoney = (value: number | string) =>
     new Intl.NumberFormat(isArabic ? 'ar-SA' : 'en-SA', { maximumFractionDigits: 2 }).format(Number(value || 0));
+
+  const downloadReport = (format: 'excel' | 'pdf', type: string) => {
+    const path = format === 'excel'
+      ? `/api/reports/excel/${type}/`
+      : `/api/reports/pdf/${type}/`;
+    window.open(path, '_blank', 'noopener,noreferrer');
+  };
 
   const getName = (row: Record<string, unknown>) => isArabic
     ? String(row.name_ar || row.title_ar || row.email || row.order_number || '')
@@ -156,6 +208,80 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
       setRows((current) => current.map((item) => item.id === row.id ? { ...item, is_active: !row.is_active } : item));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update customer');
+    }
+  };
+
+  const openEditor = (kind: string, row?: Record<string, unknown>) => setEditor({ kind, row });
+
+  const deleteRow = async (kind: string, row: Record<string, unknown>) => {
+    if (!window.confirm(isArabic ? 'هل تريد حذف هذا السجل؟ قد يفشل الحذف إذا كان مرتبطاً ببيانات أخرى.' : 'Delete this record? It may fail if related data exists.')) return;
+    const slugUrls: Record<string, string> = {
+      product: `/api/catalog/products/${String(row.slug)}/`,
+      category: `/api/catalog/categories/${String(row.slug)}/`,
+      brand: `/api/catalog/brands/${String(row.slug)}/`,
+      variant: `/api/catalog/variants/${row.id}/`,
+      coupon: `/api/orders/coupons/${row.id}/`,
+      banner: `/api/cms/banners/${row.id}/`,
+      page: `/api/cms/pages/${row.id}/`,
+      setting: `/api/cms/settings/${row.id}/`,
+    };
+    try {
+      const token = await csrfToken();
+      await jsonRequest(slugUrls[kind], { method: 'DELETE', headers: { 'X-CSRFToken': token } });
+      setRows((current) => current.filter((item) => item.id !== row.id));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete record');
+    }
+  };
+
+  const submitEditor = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editor) return;
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const payload: Record<string, unknown> = {};
+    Object.entries(values).forEach(([key, value]) => {
+      if (key === 'category' || key === 'brand' || key === 'product') payload[key] = Number(value);
+      else if (['price', 'compare_at_price', 'minimum_order', 'maximum_discount', 'discount_value', 'stock_quantity', 'sort_order'].includes(key) && value !== '') payload[key] = Number(value);
+      else if (key === 'is_active' || key === 'is_default' || key === 'is_primary') payload[key] = value === 'on';
+      else payload[key] = value;
+    });
+    if (editor.kind === 'product' && typeof payload.specifications === 'string') {
+      try { payload.specifications = JSON.parse(String(payload.specifications)); } catch { payload.specifications = {}; }
+    }
+    if (editor.kind === 'setting') {
+      try { payload.value = JSON.parse(String(payload.value)); } catch { payload.value = { text: payload.value }; }
+    }
+    const postUrls: Record<string, string> = {
+      product: '/api/catalog/products/',
+      category: '/api/catalog/categories/',
+      brand: '/api/catalog/brands/',
+      variant: '/api/catalog/variants/',
+      coupon: '/api/orders/coupons/',
+      banner: '/api/cms/banners/',
+      page: '/api/cms/pages/',
+      setting: '/api/cms/settings/',
+    };
+    const patchUrls: Record<string, string> = {
+      product: `/api/catalog/products/${String(editor.row?.slug)}/`,
+      category: `/api/catalog/categories/${String(editor.row?.slug)}/`,
+      brand: `/api/catalog/brands/${String(editor.row?.slug)}/`,
+      variant: `/api/catalog/variants/${editor.row?.id}/`,
+      coupon: `/api/orders/coupons/${editor.row?.id}/`,
+      banner: `/api/cms/banners/${editor.row?.id}/`,
+      page: `/api/cms/pages/${editor.row?.id}/`,
+      setting: `/api/cms/settings/${editor.row?.id}/`,
+    };
+    try {
+      const token = await csrfToken();
+      await jsonRequest(editor.row ? patchUrls[editor.kind] : postUrls[editor.kind], {
+        method: editor.row ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify(payload),
+      });
+      setEditor(null);
+      setSection(editor.kind === 'page' ? 'cms' : section);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to save record');
     }
   };
 
@@ -202,8 +328,115 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
           {error && <p className="admin-panel-error" role="alert">{error}</p>}
           {loading && <p className="admin-panel-loading">{isArabic ? 'جارٍ تحميل البيانات...' : 'Loading data...'}</p>}
 
+          {editor && (
+            <div className="admin-editor-backdrop" role="presentation" onMouseDown={() => setEditor(null)}>
+              <form className="admin-editor" onSubmit={(event) => void submitEditor(event)} onMouseDown={(event) => event.stopPropagation()}>
+                <div className="admin-editor-heading">
+                  <div><small>{isArabic ? 'إدارة البيانات' : 'Manage data'}</small><h2>{editor.row ? (isArabic ? 'تعديل السجل' : 'Edit record') : (isArabic ? 'إضافة سجل' : 'Add record')}</h2></div>
+                  <button type="button" onClick={() => setEditor(null)} aria-label={isArabic ? 'إغلاق' : 'Close'}><X size={18} /></button>
+                </div>
+                <div className="admin-editor-fields">
+                  {editor.kind === 'product' && (
+                    <>
+                      <label>{isArabic ? 'الاسم بالعربية' : 'Arabic name'}<input name="name_ar" defaultValue={String(editor.row?.name_ar || '')} required /></label>
+                      <label>{isArabic ? 'الاسم بالإنجليزية' : 'English name'}<input name="name_en" defaultValue={String(editor.row?.name_en || '')} required /></label>
+                      <label>{isArabic ? 'الرابط التعريفي' : 'Slug'}<input name="slug" defaultValue={String(editor.row?.slug || '')} required /></label>
+                      <label>{isArabic ? 'رقم الموديل' : 'Model number'}<input name="model_number" defaultValue={String(editor.row?.model_number || '')} /></label>
+                      <label>{isArabic ? 'الفئة' : 'Category'}<select name="category" defaultValue={String((editor.row?.category as Record<string, unknown>)?.id || '')} required>{catalogOptions.categories.map((item) => <option key={String(item.id)} value={String(item.id)}>{isArabic ? String(item.name_ar) : String(item.name_en)}</option>)}</select></label>
+                      <label>{isArabic ? 'العلامة' : 'Brand'}<select name="brand" defaultValue={String((editor.row?.brand as Record<string, unknown>)?.id || '')} required>{catalogOptions.brands.map((item) => <option key={String(item.id)} value={String(item.id)}>{isArabic ? String(item.name_ar) : String(item.name_en)}</option>)}</select></label>
+                      <label>{isArabic ? 'حالة النشر' : 'Status'}<select name="status" defaultValue={String(editor.row?.status || 'active')}><option value="draft">draft</option><option value="active">active</option><option value="archived">archived</option></select></label>
+                      <label className="admin-editor-wide">{isArabic ? 'المواصفات JSON' : 'Specifications JSON'}<textarea name="specifications" defaultValue={JSON.stringify(editor.row?.specifications || {}, null, 2)} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالعربية' : 'Arabic description'}<textarea name="description_ar" defaultValue={String(editor.row?.description_ar || '')} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالإنجليزية' : 'English description'}<textarea name="description_en" defaultValue={String(editor.row?.description_en || '')} /></label>
+                    </>
+                  )}
+                  {editor.kind === 'category' && (
+                    <>
+                      <label>{isArabic ? 'الاسم بالعربية' : 'Arabic name'}<input name="name_ar" defaultValue={String(editor.row?.name_ar || '')} required /></label>
+                      <label>{isArabic ? 'الاسم بالإنجليزية' : 'English name'}<input name="name_en" defaultValue={String(editor.row?.name_en || '')} required /></label>
+                      <label>{isArabic ? 'الرابط' : 'Slug'}<input name="slug" defaultValue={String(editor.row?.slug || '')} required /></label>
+                      <label>{isArabic ? 'ترتيب الظهور' : 'Sort order'}<input name="sort_order" type="number" defaultValue={String(editor.row?.sort_order || 0)} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالعربية' : 'Arabic description'}<textarea name="description_ar" defaultValue={String(editor.row?.description_ar || '')} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالإنجليزية' : 'English description'}<textarea name="description_en" defaultValue={String(editor.row?.description_en || '')} /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'brand' && (
+                    <>
+                      <label>{isArabic ? 'الاسم بالعربية' : 'Arabic name'}<input name="name_ar" defaultValue={String(editor.row?.name_ar || '')} required /></label>
+                      <label>{isArabic ? 'الاسم بالإنجليزية' : 'English name'}<input name="name_en" defaultValue={String(editor.row?.name_en || '')} required /></label>
+                      <label>{isArabic ? 'الرابط' : 'Slug'}<input name="slug" defaultValue={String(editor.row?.slug || '')} required /></label>
+                      <label>{isArabic ? 'شعار URL' : 'Logo URL'}<input name="logo_url" defaultValue={String(editor.row?.logo_url || '')} /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'variant' && (
+                    <>
+                      <label>{isArabic ? 'المنتج' : 'Product'}<select name="product" defaultValue={String(editor.row?.product || '')} required>{catalogOptions.products.map((item) => <option key={String(item.id)} value={String(item.id)}>{isArabic ? String(item.name_ar) : String(item.name_en)}</option>)}</select></label>
+                      <label>{isArabic ? 'SKU' : 'SKU'}<input name="sku" defaultValue={String(editor.row?.sku || '')} required /></label>
+                      <label>{isArabic ? 'اسم المتغير' : 'Variant name'}<input name="variant_name" defaultValue={String(editor.row?.variant_name || '')} required /></label>
+                      <label>{isArabic ? 'السعر' : 'Price'}<input name="price" type="number" step="0.01" defaultValue={String(editor.row?.price || '')} required /></label>
+                      <label>{isArabic ? 'سعر الخصم' : 'Compare at'}<input name="compare_at_price" type="number" step="0.01" defaultValue={String(editor.row?.compare_at_price || '')} /></label>
+                      <label>{isArabic ? 'المخزون' : 'Stock'}<input name="stock_quantity" type="number" defaultValue={String(editor.row?.stock_quantity || 0)} /></label>
+                      <label>{isArabic ? 'العملة' : 'Currency'}<input name="currency" defaultValue={String(editor.row?.currency || 'SAR')} /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'coupon' && (
+                    <>
+                      <label>{isArabic ? 'الكود' : 'Code'}<input name="code" defaultValue={String(editor.row?.code || '')} required /></label>
+                      <label>{isArabic ? 'النوع' : 'Type'}<select name="discount_type" defaultValue={String(editor.row?.discount_type || 'percentage')}><option value="percentage">percentage</option><option value="fixed">fixed</option></select></label>
+                      <label>{isArabic ? 'القيمة' : 'Value'}<input name="discount_value" type="number" step="0.01" defaultValue={String(editor.row?.discount_value || '')} required /></label>
+                      <label>{isArabic ? 'الحد الأدنى' : 'Minimum order'}<input name="minimum_order" type="number" step="0.01" defaultValue={String(editor.row?.minimum_order || 0)} /></label>
+                      <label>{isArabic ? 'الحد الأقصى للخصم' : 'Maximum discount'}<input name="maximum_discount" type="number" step="0.01" defaultValue={String(editor.row?.maximum_discount || '')} /></label>
+                      <label>{isArabic ? 'حد الاستخدام' : 'Usage limit'}<input name="usage_limit" type="number" defaultValue={String(editor.row?.usage_limit || '')} /></label>
+                      <label>{isArabic ? 'يبدأ في' : 'Starts'}<input name="starts_at" type="datetime-local" defaultValue={String(editor.row?.starts_at || '').slice(0, 16)} required /></label>
+                      <label>{isArabic ? 'ينتهي في' : 'Ends'}<input name="ends_at" type="datetime-local" defaultValue={String(editor.row?.ends_at || '').slice(0, 16)} required /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'banner' && (
+                    <>
+                      <label>{isArabic ? 'العنوان بالعربية' : 'Arabic title'}<input name="title_ar" defaultValue={String(editor.row?.title_ar || '')} required /></label>
+                      <label>{isArabic ? 'العنوان بالإنجليزية' : 'English title'}<input name="title_en" defaultValue={String(editor.row?.title_en || '')} required /></label>
+                      <label>{isArabic ? 'رابط الصورة' : 'Image URL'}<input name="image_url" defaultValue={String(editor.row?.image_url || '')} /></label>
+                      <label>{isArabic ? 'رابط الزر' : 'Button URL'}<input name="button_url" defaultValue={String(editor.row?.button_url || '')} /></label>
+                      <label>{isArabic ? 'ترتيب الظهور' : 'Sort order'}<input name="sort_order" type="number" defaultValue={String(editor.row?.sort_order || 0)} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالعربية' : 'Arabic description'}<textarea name="description_ar" defaultValue={String(editor.row?.description_ar || '')} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'الوصف بالإنجليزية' : 'English description'}<textarea name="description_en" defaultValue={String(editor.row?.description_en || '')} /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'page' && (
+                    <>
+                      <label>{isArabic ? 'الرابط' : 'Slug'}<input name="slug" defaultValue={String(editor.row?.slug || '')} required /></label>
+                      <label>{isArabic ? 'العنوان بالعربية' : 'Arabic title'}<input name="title_ar" defaultValue={String(editor.row?.title_ar || '')} required /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'العنوان بالإنجليزية' : 'English title'}<input name="title_en" defaultValue={String(editor.row?.title_en || '')} required /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'المحتوى بالعربية' : 'Arabic body'}<textarea name="body_ar" defaultValue={String(editor.row?.body_ar || '')} /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'المحتوى بالإنجليزية' : 'English body'}<textarea name="body_en" defaultValue={String(editor.row?.body_en || '')} /></label>
+                      <label className="admin-editor-check"><input type="checkbox" name="is_active" defaultChecked={editor.row ? Boolean(editor.row.is_active) : true} />{isArabic ? 'مفعل' : 'Active'}</label>
+                    </>
+                  )}
+                  {editor.kind === 'setting' && (
+                    <>
+                      <label>{isArabic ? 'المفتاح' : 'Key'}<input name="key" defaultValue={String(editor.row?.key || '')} required /></label>
+                      <label className="admin-editor-wide">{isArabic ? 'القيمة JSON' : 'JSON value'}<textarea name="value" defaultValue={JSON.stringify(editor.row?.value || {}, null, 2)} required /></label>
+                    </>
+                  )}
+                </div>
+                <div className="admin-editor-actions"><button type="button" onClick={() => setEditor(null)}>{isArabic ? 'إلغاء' : 'Cancel'}</button><button type="submit">{isArabic ? 'حفظ' : 'Save'}</button></div>
+              </form>
+            </div>
+          )}
+
           {section === 'dashboard' && summary && (
             <>
+              <div className="admin-report-actions">
+                <button type="button" onClick={() => downloadReport('excel', 'sales')}>{isArabic ? 'تصدير المبيعات Excel' : 'Export sales Excel'}</button>
+                <button type="button" onClick={() => downloadReport('pdf', 'sales')}>{isArabic ? 'تقرير المبيعات PDF' : 'Sales PDF'}</button>
+                <button type="button" onClick={() => downloadReport('excel', 'inventory')}>{isArabic ? 'تصدير المخزون Excel' : 'Export inventory Excel'}</button>
+                <button type="button" onClick={() => downloadReport('excel', 'customers')}>{isArabic ? 'تصدير العملاء Excel' : 'Export customers Excel'}</button>
+              </div>
               <div className="admin-stat-grid">
                 {[
                   { label: isArabic ? 'إجمالي المبيعات (30 يوم)' : 'Revenue (30d)', value: `${formatMoney(summary.total_revenue_30d)} SAR`, icon: CircleDollarSign },
@@ -241,11 +474,12 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
           {section === 'orders' && (
             <section className="admin-panel-card">
               <div className="admin-card-heading"><div><small>{isArabic ? 'المتابعة' : 'Operations'}</small><h2>{isArabic ? 'جميع الطلبات' : 'All orders'}</h2></div></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الطلب' : 'Order'}</th><th>{isArabic ? 'العميل' : 'Customer'}</th><th>{isArabic ? 'الإجمالي' : 'Total'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th></tr></thead><tbody>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الطلب' : 'Order'}</th><th>{isArabic ? 'العميل' : 'Customer'}</th><th>{isArabic ? 'الإجمالي' : 'Total'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'الفاتورة' : 'Invoice'}</th></tr></thead><tbody>
                 {rows.map((row) => (
                   <tr key={String(row.id)}>
                     <td>{String(row.order_number)}</td><td>{String(row.shipping_name || '')}</td><td>{formatMoney(String(row.total))} SAR</td>
                     <td><select value={String(row.status)} onChange={(event) => void updateOrderStatus(row, event.target.value)}>{statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}</select></td>
+                    <td><button type="button" className="admin-row-action" onClick={() => window.open(`/api/reports/pdf/invoice/${row.id}/`, '_blank', 'noopener,noreferrer')}>{isArabic ? 'طباعة' : 'Print'}</button></td>
                   </tr>
                 ))}
               </tbody></table></div>
@@ -255,23 +489,58 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
           {section === 'customers' && (
             <section className="admin-panel-card">
               <div className="admin-card-heading"><div><small>{isArabic ? 'قاعدة العملاء' : 'Customer base'}</small><h2>{isArabic ? 'العملاء' : 'Customers'}</h2></div></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العميل' : 'Customer'}</th><th>{isArabic ? 'البريد' : 'Email'}</th><th>{isArabic ? 'الطلبات' : 'Orders'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th></tr></thead><tbody>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العميل' : 'Customer'}</th><th>{isArabic ? 'البريد' : 'Email'}</th><th>{isArabic ? 'الطلبات' : 'Orders'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'التفاصيل' : 'Details'}</th></tr></thead><tbody>
                 {rows.map((row) => (
-                  <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.email)}</td><td>{String(row.order_count || 0)}</td><td><button type="button" className="admin-row-action" onClick={() => void toggleCustomer(row)}>{row.is_active ? (isArabic ? 'تعطيل' : 'Disable') : (isArabic ? 'تفعيل' : 'Enable')}</button></td></tr>
+                  <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.email)}</td><td>{String(row.order_count || 0)}</td><td><button type="button" className="admin-row-action" onClick={() => void toggleCustomer(row)}>{row.is_active ? (isArabic ? 'تعطيل' : 'Disable') : (isArabic ? 'تفعيل' : 'Enable')}</button></td><td><button type="button" className="admin-row-action" onClick={() => setSelectedCustomer(row)}>{isArabic ? 'عرض' : 'View'}</button></td></tr>
                 ))}
               </tbody></table></div>
+              {selectedCustomer && (
+                <div className="admin-customer-detail">
+                  <h3>{isArabic ? 'ملف العميل' : 'Customer profile'} — {getName(selectedCustomer)}</h3>
+                  <p>{isArabic ? 'إجمالي المشتريات:' : 'Total purchases:'} {formatMoney(String(selectedCustomer.total_spent || 0))} SAR</p>
+                  <div><strong>{isArabic ? 'العناوين' : 'Addresses'}</strong>{(selectedCustomer.addresses as Array<Record<string, unknown>> || []).map((address) => <span key={String(address.id)}>{String(address.label)} · {String(address.city)} · {String(address.street_address)}</span>)}</div>
+                  <div><strong>{isArabic ? 'آخر الطلبات' : 'Recent orders'}</strong>{(selectedCustomer.recent_orders as Array<Record<string, unknown>> || []).map((order) => <span key={String(order.id)}>{String(order.order_number)} · {String(order.status)} · {formatMoney(String(order.total))} SAR</span>)}</div>
+                </div>
+              )}
             </section>
           )}
 
           {section === 'products' && (
             <section className="admin-panel-card">
-              <div className="admin-card-heading"><div><small>{isArabic ? 'الكتالوج' : 'Catalog'}</small><h2>{isArabic ? 'المنتجات' : 'Products'}</h2></div><BadgeCheck size={18} /></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'المنتج' : 'Product'}</th><th>{isArabic ? 'الفئة' : 'Category'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'السعر' : 'Price'}</th></tr></thead><tbody>
+              <div className="admin-card-heading"><div><small>{isArabic ? 'الكتالوج' : 'Catalog'}</small><h2>{isArabic ? 'المنتجات' : 'Products'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('product')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'المنتج' : 'Product'}</th><th>{isArabic ? 'الفئة' : 'Category'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'السعر' : 'Price'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
                 {rows.filter((row) => !search || getName(row).toLocaleLowerCase().includes(search.toLocaleLowerCase())).map((row) => {
                   const category = row.category as Record<string, unknown> | undefined;
                   const variants = row.variants as Array<Record<string, unknown>> | undefined;
-                  return <tr key={String(row.id)}><td>{getName(row)}</td><td>{isArabic ? String(category?.name_ar || '') : String(category?.name_en || '')}</td><td>{String(row.status || 'active')}</td><td>{variants?.[0] ? `${formatMoney(String(variants[0].price))} SAR` : '—'}</td></tr>;
+                  return <tr key={String(row.id)}><td>{getName(row)}</td><td>{isArabic ? String(category?.name_ar || '') : String(category?.name_en || '')}</td><td>{String(row.status || 'active')}</td><td>{variants?.[0] ? `${formatMoney(String(variants[0].price))} SAR` : '—'}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('product', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('product', row)}><Trash2 size={13} /></button></div></td></tr>;
                 })}
+              </tbody></table></div>
+            </section>
+          )}
+
+          {section === 'categories' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'التنظيم' : 'Organization'}</small><h2>{isArabic ? 'التصنيفات' : 'Categories'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('category')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الفئة' : 'Category'}</th><th>{isArabic ? 'الرابط' : 'Slug'}</th><th>{isArabic ? 'الترتيب' : 'Order'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.slug)}</td><td>{String(row.sort_order)}</td><td>{row.is_active ? (isArabic ? 'مفعل' : 'Active') : (isArabic ? 'معطل' : 'Inactive')}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('category', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('category', row)}><Trash2 size={13} /></button></div></td></tr>)}
+              </tbody></table></div>
+            </section>
+          )}
+
+          {section === 'brands' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'الماركات' : 'Brands'}</small><h2>{isArabic ? 'العلامات التجارية' : 'Brands'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('brand')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العلامة' : 'Brand'}</th><th>{isArabic ? 'الرابط' : 'Slug'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.slug)}</td><td>{row.is_active ? (isArabic ? 'مفعل' : 'Active') : (isArabic ? 'معطل' : 'Inactive')}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('brand', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('brand', row)}><Trash2 size={13} /></button></div></td></tr>)}
+              </tbody></table></div>
+            </section>
+          )}
+
+          {section === 'variants' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'الخيارات' : 'Options'}</small><h2>{isArabic ? 'متغيرات المنتجات' : 'Product variants'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('variant')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>SKU</th><th>{isArabic ? 'الاسم' : 'Name'}</th><th>{isArabic ? 'السعر' : 'Price'}</th><th>{isArabic ? 'المخزون' : 'Stock'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.sku)}</td><td>{String(row.variant_name)}</td><td>{formatMoney(String(row.price))} SAR</td><td>{String(row.stock_quantity)} / {String(row.reserved_quantity)}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('variant', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('variant', row)}><Trash2 size={13} /></button></div></td></tr>)}
               </tbody></table></div>
             </section>
           )}
@@ -287,27 +556,36 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
 
           {section === 'coupons' && (
             <section className="admin-panel-card">
-              <div className="admin-card-heading"><div><small>{isArabic ? 'العروض' : 'Offers'}</small><h2>{isArabic ? 'الكوبونات' : 'Coupons'}</h2></div></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الكود' : 'Code'}</th><th>{isArabic ? 'النوع' : 'Type'}</th><th>{isArabic ? 'القيمة' : 'Value'}</th><th>{isArabic ? 'الاستخدام' : 'Usage'}</th></tr></thead><tbody>
-                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.code)}</td><td>{String(row.discount_type)}</td><td>{String(row.discount_value)}</td><td>{String(row.usage_count)} / {row.usage_limit ? String(row.usage_limit) : '∞'}</td></tr>)}
+              <div className="admin-card-heading"><div><small>{isArabic ? 'العروض' : 'Offers'}</small><h2>{isArabic ? 'الكوبونات' : 'Coupons'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('coupon')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'الكود' : 'Code'}</th><th>{isArabic ? 'النوع' : 'Type'}</th><th>{isArabic ? 'القيمة' : 'Value'}</th><th>{isArabic ? 'الاستخدام' : 'Usage'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.code)}</td><td>{String(row.discount_type)}</td><td>{String(row.discount_value)}</td><td>{String(row.usage_count)} / {row.usage_limit ? String(row.usage_limit) : '∞'}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('coupon', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('coupon', row)}><Trash2 size={13} /></button></div></td></tr>)}
               </tbody></table></div>
             </section>
           )}
 
           {section === 'cms' && (
             <section className="admin-panel-card">
-              <div className="admin-card-heading"><div><small>{isArabic ? 'الواجهة' : 'Storefront'}</small><h2>{isArabic ? 'بنرات المتجر' : 'Store banners'}</h2></div></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العنوان' : 'Title'}</th><th>{isArabic ? 'الرابط' : 'Link'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th></tr></thead><tbody>
-                {rows.map((row) => <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.button_url || '')}</td><td>{row.is_active ? (isArabic ? 'مفعل' : 'Active') : (isArabic ? 'معطل' : 'Inactive')}</td></tr>)}
+              <div className="admin-card-heading"><div><small>{isArabic ? 'الواجهة' : 'Storefront'}</small><h2>{isArabic ? 'بنرات المتجر' : 'Store banners'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('banner')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العنوان' : 'Title'}</th><th>{isArabic ? 'الرابط' : 'Link'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.button_url || '')}</td><td>{row.is_active ? (isArabic ? 'مفعل' : 'Active') : (isArabic ? 'معطل' : 'Inactive')}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('banner', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('banner', row)}><Trash2 size={13} /></button></div></td></tr>)}
+              </tbody></table></div>
+            </section>
+          )}
+
+          {section === 'pages' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'المحتوى' : 'Content'}</small><h2>{isArabic ? 'صفحات المتجر' : 'Content pages'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('page')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العنوان' : 'Title'}</th><th>{isArabic ? 'الرابط' : 'Slug'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{getName(row)}</td><td>{String(row.slug)}</td><td>{row.is_active ? (isArabic ? 'مفعل' : 'Active') : (isArabic ? 'معطل' : 'Inactive')}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('page', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('page', row)}><Trash2 size={13} /></button></div></td></tr>)}
               </tbody></table></div>
             </section>
           )}
 
           {section === 'settings' && (
             <section className="admin-panel-card">
-              <div className="admin-card-heading"><div><small>{isArabic ? 'عام' : 'General'}</small><h2>{isArabic ? 'إعدادات المتجر' : 'Store settings'}</h2></div></div>
-              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'المفتاح' : 'Key'}</th><th>{isArabic ? 'القيمة' : 'Value'}</th></tr></thead><tbody>
-                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.key)}</td><td><code>{JSON.stringify(row.value)}</code></td></tr>)}
+              <div className="admin-card-heading"><div><small>{isArabic ? 'عام' : 'General'}</small><h2>{isArabic ? 'إعدادات المتجر' : 'Store settings'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('setting')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'المفتاح' : 'Key'}</th><th>{isArabic ? 'القيمة' : 'Value'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.key)}</td><td><code>{JSON.stringify(row.value)}</code></td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('setting', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('setting', row)}><Trash2 size={13} /></button></div></td></tr>)}
               </tbody></table></div>
             </section>
           )}

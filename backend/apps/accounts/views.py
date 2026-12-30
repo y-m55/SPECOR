@@ -5,6 +5,7 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
 from django.utils.crypto import get_random_string
+import pyotp
 from django.utils.decorators import method_decorator
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
@@ -266,6 +267,54 @@ class LogoutAllSessionsView(APIView):
             failure_reason="Logout all sessions",
         )
         return Response({"detail": "All sessions signed out."})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class MfaSetupView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+        if not request.user.mfa_secret:
+            request.user.mfa_secret = pyotp.random_base32()
+            request.user.save(update_fields=["mfa_secret"])
+        totp = pyotp.TOTP(request.user.mfa_secret)
+        provisioning_uri = totp.provisioning_uri(name=request.user.email, issuer_name="SPECOR")
+        return Response({
+            "secret": request.user.mfa_secret,
+            "otpauth_uri": provisioning_uri,
+            "enabled": request.user.mfa_enabled,
+        })
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class MfaEnableView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+        code = str(request.data.get("code", "")).strip()
+        if not request.user.mfa_secret:
+            return Response({"detail": "MFA setup is required first."}, status=status.HTTP_400_BAD_REQUEST)
+        if not pyotp.TOTP(request.user.mfa_secret).verify(code, valid_window=1):
+            return Response({"detail": "Invalid MFA code."}, status=status.HTTP_400_BAD_REQUEST)
+        request.user.mfa_enabled = True
+        request.user.save(update_fields=["mfa_enabled"])
+        return Response({"detail": "MFA enabled.", "enabled": True})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class MfaDisableView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+        code = str(request.data.get("code", "")).strip()
+        if not request.user.mfa_enabled:
+            return Response({"detail": "MFA is already disabled."})
+        if not pyotp.TOTP(request.user.mfa_secret).verify(code, valid_window=1):
+            return Response({"detail": "Invalid MFA code."}, status=status.HTTP_400_BAD_REQUEST)
+        request.user.mfa_enabled = False
+        request.user.mfa_secret = ""
+        request.user.save(update_fields=["mfa_enabled", "mfa_secret"])
+        return Response({"detail": "MFA disabled.", "enabled": False})
 
 
 class MeView(APIView):

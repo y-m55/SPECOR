@@ -10,6 +10,10 @@
 - Configure production AI provider if a generative provider is required.
 
 ## Functional Gaps
+ - Complete React product multiple-image upload and ordering UI.
+ - Complete review submission/display UI.
+ - Add React MFA enrollment/disable screen.
+ - Complete PDF export coverage for every report.
 
 - Add full React create/edit/delete forms for every admin entity.
 - Add category/brand image and icon upload UI.

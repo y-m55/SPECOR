@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
 from rest_framework import serializers
+import pyotp
 
 from .models import Address, AuditLog, User
 
@@ -32,6 +33,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
+    mfa_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     def validate(self, attrs):
         request = self.context["request"]
@@ -42,6 +44,12 @@ class LoginSerializer(serializers.Serializer):
         )
         if user is None:
             raise serializers.ValidationError({"detail": "Invalid email or password."})
+        if user.is_staff and user.mfa_enabled:
+            code = attrs.get("mfa_code", "").strip()
+            if not code:
+                raise serializers.ValidationError({"mfa_required": "MFA code is required."})
+            if not pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1):
+                raise serializers.ValidationError({"detail": "Invalid MFA code."})
         attrs["user"] = user
         return attrs
 
@@ -74,14 +82,20 @@ class AddressSerializer(serializers.ModelSerializer):
 class CustomerAdminSerializer(serializers.ModelSerializer):
     order_count = serializers.SerializerMethodField()
     total_spent = serializers.SerializerMethodField()
+    addresses = serializers.SerializerMethodField()
+    recent_orders = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "email", "first_name", "last_name", "phone", "is_active",
             "is_email_verified", "date_joined", "order_count", "total_spent",
+            "addresses", "recent_orders",
         ]
-        read_only_fields = ["id", "email", "date_joined", "is_email_verified", "order_count", "total_spent"]
+        read_only_fields = [
+            "id", "email", "date_joined", "is_email_verified", "order_count",
+            "total_spent", "addresses", "recent_orders",
+        ]
 
     def get_order_count(self, user):
         return user.orders.count()
@@ -91,6 +105,34 @@ class CustomerAdminSerializer(serializers.ModelSerializer):
         return user.orders.filter(status__in=["confirmed", "processing", "shipped", "delivered"]).aggregate(
             total=Sum("total")
         )["total"] or 0
+
+    def get_addresses(self, user):
+        return [
+            {
+                "id": address.id,
+                "label": address.label,
+                "recipient_name": address.recipient_name,
+                "phone": address.phone,
+                "country": address.country,
+                "city": address.city,
+                "area": address.area,
+                "street_address": address.street_address,
+                "is_default": address.is_default,
+            }
+            for address in user.addresses.all().order_by("-is_default", "-created_at")
+        ]
+
+    def get_recent_orders(self, user):
+        return [
+            {
+                "id": order.id,
+                "order_number": order.order_number,
+                "status": order.status,
+                "total": str(order.total),
+                "created_at": order.created_at,
+            }
+            for order in user.orders.all().order_by("-created_at")[:10]
+        ]
 
 
 class AuditLogSerializer(serializers.ModelSerializer):

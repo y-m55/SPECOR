@@ -46,10 +46,14 @@ class CartView(APIView):
             )
             target_quantity = quantity if created else item.quantity + quantity
             available = variant.stock_quantity - variant.reserved_quantity
-            if target_quantity > available:
+            previous_quantity = 0 if created else item.quantity
+            delta = target_quantity - previous_quantity
+            if delta > available:
                 raise ValidationError(
                     {"quantity": f"Only {available} item(s) are currently available."}
                 )
+            variant.reserved_quantity += delta
+            variant.save(update_fields=["reserved_quantity"])
             if not created:
                 item.quantity = target_quantity
                 item.save(update_fields=["quantity"])
@@ -62,7 +66,13 @@ class CartView(APIView):
     def delete(self, request):
         cart = Cart.objects.filter(user=request.user, status="active").first()
         if cart:
-            cart.items.all().delete()
+            with transaction.atomic():
+                items = list(cart.items.select_related("variant").all())
+                for item in items:
+                    variant = ProductVariant.objects.select_for_update().get(pk=item.variant_id)
+                    variant.reserved_quantity = max(0, variant.reserved_quantity - item.quantity)
+                    variant.save(update_fields=["reserved_quantity"])
+                cart.items.all().delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -84,10 +94,13 @@ class CartItemView(APIView):
             )
             variant = type(item.variant).objects.select_for_update().get(pk=item.variant_id)
             available = variant.stock_quantity - variant.reserved_quantity
-            if quantity > available:
+            delta = quantity - item.quantity
+            if delta > available:
                 raise ValidationError(
                     {"quantity": f"Only {available} item(s) are currently available."}
                 )
+            variant.reserved_quantity = max(0, variant.reserved_quantity + delta)
+            variant.save(update_fields=["reserved_quantity"])
             item.quantity = quantity
             item.save(update_fields=["quantity"])
             item.cart.save(update_fields=["updated_at"])
@@ -99,6 +112,9 @@ class CartItemView(APIView):
                 Cart.objects.select_for_update(), user=request.user, status="active"
             )
             item = get_object_or_404(CartItem, pk=item_id, cart=cart)
+            variant = ProductVariant.objects.select_for_update().get(pk=item.variant_id)
+            variant.reserved_quantity = max(0, variant.reserved_quantity - item.quantity)
+            variant.save(update_fields=["reserved_quantity"])
             item.delete()
             cart.updated_at = timezone.now()
             cart.save(update_fields=["updated_at"])
