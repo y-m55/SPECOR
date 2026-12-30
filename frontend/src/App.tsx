@@ -387,7 +387,7 @@ const copy = {
     cart: 'السلة',
     cartTitle: 'سلتك',
     cartEmpty: 'ابدأ باكتشاف اختياراتنا المميزة.',
-    cartDemo: 'هذه تجربة للواجهة — لا تتم أي عملية شراء.',
+    cartDemo: 'تنفيذ السلة والطلبات مرتبط بقاعدة البيانات.',
     close: 'إغلاق',
     promoEyebrow: 'قرار أوضح. اختيار أفضل.',
     promoTitle: 'تقارن المواصفات؟<br /><span>نختصر عليك.</span>',
@@ -401,7 +401,7 @@ const copy = {
       'محتار بين الخيارات؟ اكتب استخدامك وميزانيتك، ودعنا نساعدك على تضييق الخيارات.',
     assistantPlaceholder: 'مثال: لابتوب خفيف للدراسة...',
     assistantAction: 'اسأل SPECOR',
-    assistantDemo: 'مساعد تجريبي · الإجابات التوضيحية لا تعتمد على بيانات مباشرة',
+    assistantDemo: 'مساعد مبني على كتالوج المتجر الفعلي',
     suggestionOne: 'جوال للتصوير',
     suggestionTwo: 'سماعات للعمل',
     assistantReply:
@@ -482,7 +482,7 @@ const copy = {
     cart: 'Bag',
     cartTitle: 'Your bag',
     cartEmpty: 'Start exploring our handpicked favourites.',
-    cartDemo: 'This is a frontend demo — no purchase will be made.',
+    cartDemo: 'Cart and checkout are connected to the live database.',
     close: 'Close',
     promoEyebrow: 'A clearer decision. A better pick.',
     promoTitle: 'Comparing specs?<br /><span>We make it simple.</span>',
@@ -496,7 +496,7 @@ const copy = {
       'Not sure which one to choose? Tell us how you’ll use it and your budget. We’ll help narrow things down.',
     assistantPlaceholder: 'Try: a lightweight laptop for school...',
     assistantAction: 'Ask SPECOR',
-    assistantDemo: 'Demo assistant · Illustrative answers, not live product data',
+    assistantDemo: 'Recommendations use the live store catalog',
     suggestionOne: 'A phone for photos',
     suggestionTwo: 'Headphones for work',
     assistantReply:
@@ -693,6 +693,7 @@ function DashboardView({
   const [dashboardAdIndex, setDashboardAdIndex] = useState(0);
   const [prompt, setPrompt] = useState('');
   const [question, setQuestion] = useState('');
+  const [dashboardAnswer, setDashboardAnswer] = useState('');
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
@@ -1113,18 +1114,39 @@ function DashboardView({
         <div className="dashboard-assistant-header">
           <span className="dashboard-assistant-avatar"><Sparkles size={19} /></span>
           <div><strong>{labels.assistant}</strong><small><i />{labels.online}</small></div>
-          <button type="button" onClick={() => setQuestion('')} aria-label={isArabic ? 'مسح المحادثة' : 'Clear chat'}><X size={17} /></button>
+          <button type="button" onClick={() => { setQuestion(''); setDashboardAnswer(''); }} aria-label={isArabic ? 'مسح المحادثة' : 'Clear chat'}><X size={17} /></button>
         </div>
         <div className="dashboard-assistant-body">
           <div className="dashboard-ai-message">{labels.welcome}</div>
-          {question && <><div className="dashboard-user-message">{question}</div><div className="dashboard-ai-message dashboard-ai-reply"><Sparkles size={14} />{labels.answer}</div></>}
+          {question && <><div className="dashboard-user-message">{question}</div><div className="dashboard-ai-message dashboard-ai-reply"><Sparkles size={14} />{dashboardAnswer || (isArabic ? 'جارٍ البحث في الكتالوج...' : 'Searching the catalog...')}</div></>}
           <div className="dashboard-suggestions">
             {[labels.suggestionOne, labels.suggestionTwo, labels.suggestionThree].map((suggestion) => (
-              <button type="button" key={suggestion} onClick={() => { setPrompt(suggestion); setQuestion(suggestion); }}>{suggestion}</button>
+              <button type="button" key={suggestion} onClick={() => { setPrompt(suggestion); setQuestion(suggestion); setDashboardAnswer(''); }}>{suggestion}</button>
             ))}
           </div>
         </div>
-        <form className="dashboard-assistant-compose" onSubmit={(event) => { event.preventDefault(); if (prompt.trim()) { setQuestion(prompt.trim()); setPrompt(''); } }}>
+        <form className="dashboard-assistant-compose" onSubmit={(event) => {
+          event.preventDefault();
+          if (!prompt.trim()) return;
+          const query = prompt.trim();
+          setQuestion(query);
+          setPrompt('');
+          setDashboardAnswer('');
+          void fetch('/api/assistant/recommend/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query }),
+          })
+            .then(async (response) => {
+              const data = await response.json() as { message?: string; recommendations?: Array<{ name_ar: string; name_en: string; price: string }> };
+              if (!response.ok) throw new Error(data.message || 'Unable to get recommendations');
+              const items = data.recommendations || [];
+              setDashboardAnswer(items.length
+                ? items.map((item) => `${isArabic ? item.name_ar : item.name_en} — ${formatPrice(Number(item.price), language)} SAR`).join(' · ')
+                : (data.message || (isArabic ? 'لا توجد توصيات مطابقة.' : 'No matching recommendations.')));
+            })
+            .catch((error: unknown) => setDashboardAnswer(error instanceof Error ? error.message : 'Unable to load recommendations'));
+        }}>
           <input value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={labels.placeholder} aria-label={labels.placeholder} />
           <button type="submit" disabled={!prompt.trim()} aria-label={isArabic ? 'إرسال' : 'Send'}><ArrowRight size={18} /></button>
         </form>
@@ -1689,6 +1711,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [assistantPrompt, setAssistantPrompt] = useState('');
   const [assistantAsked, setAssistantAsked] = useState(false);
+  const [assistantAnswer, setAssistantAnswer] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const isArabic = language === 'ar';
@@ -2029,9 +2052,16 @@ export default function App() {
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
       const token = csrfToken || await refreshCsrfToken();
+      const idempotencyKey = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const response = await fetch('/api/orders/checkout/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': token,
+          'X-Idempotency-Key': idempotencyKey,
+        },
         body: JSON.stringify({ ...values, payment_method: 'cash_on_delivery' }),
       });
       const result = await response.json() as { order_number?: string; detail?: string; cart?: string };
@@ -2565,13 +2595,32 @@ export default function App() {
             {assistantAsked && (
               <>
                 <div className="assistant-user-message">{assistantPrompt}</div>
-                <div className="assistant-response"><Sparkles size={14} /><p>{t.assistantReply}</p></div>
+                <div className="assistant-response"><Sparkles size={14} /><p>{assistantAnswer || (isArabic ? 'جارٍ البحث في الكتالوج...' : 'Searching the catalog...')}</p></div>
               </>
             )}
           </div>
           <form
             className="assistant-input-wrap"
-            onSubmit={(event) => { event.preventDefault(); if (assistantPrompt.trim()) setAssistantAsked(true); }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!assistantPrompt.trim()) return;
+              setAssistantAsked(true);
+              setAssistantAnswer('');
+              void fetch('/api/assistant/recommend/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: assistantPrompt }),
+              })
+                .then(async (response) => {
+                  const data = await response.json() as { message?: string; recommendations?: Array<{ name_ar: string; name_en: string; price: string }> };
+                  if (!response.ok) throw new Error(data.message || 'Unable to get recommendations');
+                  const recommendations = data.recommendations || [];
+                  setAssistantAnswer(recommendations.length
+                    ? `${data.message || ''} ${recommendations.map((item) => `${isArabic ? item.name_ar : item.name_en} — ${formatPrice(Number(item.price), language)} ${isArabic ? 'ر.س' : 'SAR'}`).join(' · ')}`
+                    : (data.message || (isArabic ? 'لا توجد توصيات مطابقة.' : 'No matching recommendations.')));
+                })
+                .catch((error: unknown) => setAssistantAnswer(error instanceof Error ? error.message : (isArabic ? 'تعذر تحميل التوصيات.' : 'Unable to load recommendations.')));
+            }}
           >
             <input
               value={assistantPrompt}
@@ -2776,6 +2825,7 @@ export default function App() {
                 <label>{isArabic ? 'الحي / المنطقة' : 'District / area'}<input name="shipping_area" autoComplete="address-level3" /></label>
                 <label>{isArabic ? 'عنوان التوصيل' : 'Delivery address'}<input name="shipping_address" autoComplete="street-address" required placeholder={isArabic ? 'الشارع ورقم المبنى' : 'Street and building number'} /></label>
                 <label>{isArabic ? 'ملاحظات التوصيل' : 'Delivery notes'}<input name="shipping_notes" /></label>
+                <label>{isArabic ? 'كود الخصم' : 'Coupon code'}<input name="coupon_code" placeholder={isArabic ? 'اختياري' : 'Optional'} /></label>
                 <label>{isArabic ? 'طريقة الدفع' : 'Payment method'}<select value="cash_on_delivery" disabled><option value="cash_on_delivery">{isArabic ? 'الدفع عند الاستلام' : 'Cash on delivery'}</option></select></label>
                 {authError && <p className="auth-error" role="alert">{authError}</p>}
               </div>
