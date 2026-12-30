@@ -3,7 +3,10 @@ from django.urls import path
 from .views import (
     AddressDetailView,
     AddressListCreateView,
+    AuditLogListView,
     CSRFView,
+    CustomerAdminDetailView,
+    CustomerAdminListView,
     EmailVerificationConfirmView,
     EmailVerificationRequestView,
     LoginView,
@@ -30,4 +33,7 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
     path("addresses/", AddressListCreateView.as_view(), name="address-list"),
     path("addresses/<int:pk>/", AddressDetailView.as_view(), name="address-detail"),
+    path("admin/customers/", CustomerAdminListView.as_view(), name="admin-customers"),
+    path("admin/customers/<int:pk>/", CustomerAdminDetailView.as_view(), name="admin-customer-detail"),
+    path("admin/audit/", AuditLogListView.as_view(), name="admin-audit"),
 ]

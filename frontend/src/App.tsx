@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import AdminPanel from './components/AdminPanel';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -2171,7 +2172,7 @@ export default function App() {
     }
     if (apiUser?.is_staff) {
       return (
-        <AdminDashboardView
+        <AdminPanel
           isArabic={isArabic}
           theme={theme}
           onBack={() => { window.history.replaceState({}, '', '/'); setView('store'); }}

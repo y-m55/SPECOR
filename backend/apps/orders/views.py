@@ -2,6 +2,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from django.db import transaction
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import ValidationError
@@ -11,9 +12,16 @@ from rest_framework.views import APIView
 from apps.carts.models import Cart, CartItem
 from apps.catalog.models import ProductVariant
 from apps.inventory.models import InventoryMovement
+from apps.accounts.permissions import HasSpecorPermission
+from apps.accounts.audit import log_audit
 
-from .models import Order, OrderItem
-from .serializers import CheckoutSerializer, OrderSerializer
+from .models import Coupon, CouponCategory, CouponProduct, Order, OrderItem
+from .serializers import (
+    AdminOrderStatusSerializer,
+    CheckoutSerializer,
+    CouponSerializer,
+    OrderSerializer,
+)
 
 
 class OrderViewSet(viewsets.ReadOnlyModelViewSet):
@@ -35,8 +43,13 @@ class CheckoutView(APIView):
         checkout = CheckoutSerializer(data=request.data)
         checkout.is_valid(raise_exception=True)
         data = checkout.validated_data
+        idempotency_key = str(request.headers.get("X-Idempotency-Key", "")).strip()[:100]
 
         with transaction.atomic():
+            if idempotency_key:
+                existing = Order.objects.filter(idempotency_key=idempotency_key, user=request.user).first()
+                if existing:
+                    return Response(OrderSerializer(existing).data, status=status.HTTP_200_OK)
             cart = get_object_or_404(
                 Cart.objects.select_for_update(),
                 user=request.user,
@@ -71,8 +84,48 @@ class CheckoutView(APIView):
                     )
                 subtotal += variant.price * item.quantity
 
+            discount = Decimal("0.00")
+            coupon_code = data.get("coupon_code", "").strip()
+            if coupon_code:
+                coupon = Coupon.objects.select_for_update().filter(
+                    code__iexact=coupon_code,
+                    is_active=True,
+                    starts_at__lte=timezone.now(),
+                    ends_at__gte=timezone.now(),
+                ).first()
+                if not coupon:
+                    raise ValidationError({"coupon": "This coupon is invalid or expired."})
+                if coupon.usage_limit is not None and coupon.usage_count >= coupon.usage_limit:
+                    raise ValidationError({"coupon": "This coupon has reached its usage limit."})
+                if subtotal < coupon.minimum_order:
+                    raise ValidationError({"coupon": "The order does not meet the coupon minimum."})
+
+                restricted_products = set(coupon.products.values_list("product_id", flat=True))
+                restricted_categories = set(coupon.categories.values_list("category_id", flat=True))
+                eligible_subtotal = Decimal("0.00")
+                for item in cart_items:
+                    variant = locked_variants[item.variant_id]
+                    if (
+                        not restricted_products
+                        and not restricted_categories
+                    ) or variant.product_id in restricted_products or variant.product.category_id in restricted_categories:
+                        eligible_subtotal += variant.price * item.quantity
+                if eligible_subtotal <= 0:
+                    raise ValidationError({"coupon": "This coupon does not apply to the cart."})
+
+                if coupon.discount_type == "percentage":
+                    discount = eligible_subtotal * coupon.discount_value / Decimal("100")
+                else:
+                    discount = coupon.discount_value
+                if coupon.maximum_discount is not None:
+                    discount = min(discount, coupon.maximum_discount)
+                discount = min(discount, subtotal)
+                coupon.usage_count += 1
+                coupon.save(update_fields=["usage_count"])
+
             order = Order.objects.create(
                 order_number=f"SP-{uuid4().hex[:12].upper()}",
+                idempotency_key=idempotency_key or None,
                 user=request.user,
                 status="confirmed",
                 payment_method=data["payment_method"],
@@ -80,8 +133,8 @@ class CheckoutView(APIView):
                 subtotal=subtotal,
                 shipping_cost=Decimal("0.00"),
                 tax=Decimal("0.00"),
-                discount=Decimal("0.00"),
-                total=subtotal,
+                discount=discount,
+                total=subtotal - discount,
                 shipping_name=data["shipping_name"],
                 shipping_phone=data["shipping_phone"],
                 shipping_country=data["shipping_country"],
@@ -125,3 +178,73 @@ class CheckoutView(APIView):
             OrderSerializer(order, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class AdminOrderViewSet(viewsets.ModelViewSet):
+    queryset = Order.objects.all().prefetch_related("items").order_by("-created_at")
+    serializer_class = OrderSerializer
+    specor_permission = "orders"
+    permission_classes = [HasSpecorPermission]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    allowed_transitions = {
+        "pending": {"pending", "confirmed", "cancelled"},
+        "confirmed": {"confirmed", "processing", "cancelled"},
+        "processing": {"processing", "shipped", "cancelled"},
+        "shipped": {"shipped", "delivered"},
+        "delivered": {"delivered"},
+        "cancelled": {"cancelled"},
+    }
+
+    def get_serializer_class(self):
+        if self.action in {"partial_update", "update"}:
+            return AdminOrderStatusSerializer
+        return OrderSerializer
+
+    def partial_update(self, request, *args, **kwargs):
+        return self._change_status(request, partial=True)
+
+    def _change_status(self, request, partial=False):
+        order = get_object_or_404(Order.objects.select_for_update(), pk=self.kwargs["pk"])
+        serializer = AdminOrderStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_status = serializer.validated_data["status"]
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+            if new_status not in self.allowed_transitions.get(locked.status, {locked.status}):
+                raise ValidationError({"status": "This order status transition is not allowed."})
+            previous = locked.status
+            locked.status = new_status
+            locked.save(update_fields=["status", "updated_at"])
+            if previous != "cancelled" and new_status == "cancelled":
+                items = OrderItem.objects.filter(order=locked).exclude(variant__isnull=True)
+                movements = []
+                for item in items:
+                    variant = ProductVariant.objects.select_for_update().get(pk=item.variant_id)
+                    variant.stock_quantity += item.quantity
+                    variant.save(update_fields=["stock_quantity"])
+                    movements.append(InventoryMovement(
+                        variant=variant,
+                        quantity_change=item.quantity,
+                        reason="return",
+                        reference=locked.order_number,
+                        created_by=request.user,
+                        note="Stock returned after API order cancellation.",
+                    ))
+                InventoryMovement.objects.bulk_create(movements)
+            log_audit(
+                request,
+                "status_change",
+                "order",
+                locked.order_number,
+                previous={"status": previous},
+                new={"status": new_status},
+            )
+        return Response(OrderSerializer(locked).data)
+
+
+class CouponViewSet(viewsets.ModelViewSet):
+    queryset = Coupon.objects.all().order_by("-created_at")
+    serializer_class = CouponSerializer
+    specor_permission = "promotions"
+    permission_classes = [HasSpecorPermission]

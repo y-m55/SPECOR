@@ -57,3 +57,31 @@ class ProductSerializer(serializers.ModelSerializer):
             "slug", "specifications", "category", "brand", "variants", "images", "rating",
             "reviews_count", "created_at",
         ]
+
+
+class ProductWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = [
+            "id", "category", "brand", "name_ar", "name_en", "description_ar",
+            "description_en", "model_number", "slug", "specifications", "status",
+        ]
+
+
+class ProductVariantWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductVariant
+        fields = [
+            "id", "product", "sku", "variant_name", "variant_attributes", "price",
+            "compare_at_price", "currency", "stock_quantity", "reserved_quantity", "is_active",
+        ]
+        read_only_fields = ["reserved_quantity"]
+
+
+class ProductImageWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = [
+            "id", "product", "variant", "image_url", "image_file", "alt_ar", "alt_en",
+            "sort_order", "is_primary",
+        ]

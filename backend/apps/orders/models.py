@@ -9,6 +9,7 @@ class Order(models.Model):
     ]
 
     order_number = models.CharField(max_length=40, unique=True)
+    idempotency_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="orders"
     )
@@ -80,3 +81,40 @@ class OrderItem(models.Model):
             models.CheckConstraint(condition=models.Q(quantity__gt=0), name="order_item_quantity_gt0"),
             models.CheckConstraint(condition=models.Q(line_total__gte=0), name="order_item_total_nonnegative"),
         ]
+
+
+class Coupon(models.Model):
+    DISCOUNT_TYPES = [("percentage", "Percentage"), ("fixed", "Fixed amount")]
+
+    code = models.CharField(max_length=50, unique=True)
+    discount_type = models.CharField(max_length=16, choices=DISCOUNT_TYPES)
+    discount_value = models.DecimalField(max_digits=12, decimal_places=2)
+    minimum_order = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    maximum_discount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    usage_limit = models.PositiveIntegerField(null=True, blank=True)
+    usage_count = models.PositiveIntegerField(default=0)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "coupons"
+
+
+class CouponProduct(models.Model):
+    coupon = models.ForeignKey(Coupon, on_delete=models.CASCADE, related_name="products")
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = "coupon_products"
+        unique_together = [("coupon", "product")]
+
+
+class CouponCategory(models.Model):
+    coupon = models.ForeignKey(Coupon, on_delete=models.CASCADE, related_name="categories")
+    category = models.ForeignKey("catalog.Category", on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = "coupon_categories"
+        unique_together = [("coupon", "category")]

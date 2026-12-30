@@ -3,7 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
 from rest_framework import serializers
 
-from .models import Address, User
+from .models import Address, AuditLog, User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -69,3 +69,38 @@ class AddressSerializer(serializers.ModelSerializer):
             "id", "label", "recipient_name", "phone", "country",
             "city", "area", "street_address", "building_details", "is_default",
         ]
+
+
+class CustomerAdminSerializer(serializers.ModelSerializer):
+    order_count = serializers.SerializerMethodField()
+    total_spent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id", "email", "first_name", "last_name", "phone", "is_active",
+            "is_email_verified", "date_joined", "order_count", "total_spent",
+        ]
+        read_only_fields = ["id", "email", "date_joined", "is_email_verified", "order_count", "total_spent"]
+
+    def get_order_count(self, user):
+        return user.orders.count()
+
+    def get_total_spent(self, user):
+        from django.db.models import Sum
+        return user.orders.filter(status__in=["confirmed", "processing", "shipped", "delivered"]).aggregate(
+            total=Sum("total")
+        )["total"] or 0
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_email = serializers.CharField(source="actor.email", read_only=True, allow_null=True)
+
+    class Meta:
+        model = AuditLog
+        fields = [
+            "id", "actor", "actor_email", "action", "entity_type", "entity_id",
+            "previous_values", "new_values", "ip_address", "success", "detail",
+            "created_at",
+        ]
+        read_only_fields = fields

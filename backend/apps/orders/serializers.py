@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Order, OrderItem
+from .models import Coupon, Order, OrderItem
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -38,3 +38,18 @@ class CheckoutSerializer(serializers.Serializer):
     payment_method = serializers.ChoiceField(
         choices=["cash_on_delivery"], default="cash_on_delivery"
     )
+    coupon_code = serializers.CharField(required=False, allow_blank=True, max_length=50)
+
+
+class AdminOrderStatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=[item[0] for item in Order.STATUSES])
+
+
+class CouponSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Coupon
+        fields = [
+            "id", "code", "discount_type", "discount_value", "minimum_order",
+            "maximum_discount", "usage_limit", "usage_count", "starts_at",
+            "ends_at", "is_active", "created_at",
+        ]

@@ -11,12 +11,16 @@ from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, status
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.throttling import ScopedRateThrottle
+from django.db.models.functions import Lower
+from apps.accounts.permissions import HasSpecorPermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AccountToken, LoginHistory
+from .models import AccountToken, AuditLog, LoginHistory
 from .serializers import (
     AddressSerializer,
+    AuditLogSerializer,
+    CustomerAdminSerializer,
     LoginSerializer,
     ProfileUpdateSerializer,
     RegisterSerializer,
@@ -302,3 +306,42 @@ class AddressDetailView(RetrieveUpdateDestroyAPIView):
         if serializer.validated_data.get("is_default"):
             Address.objects.filter(user=self.request.user, is_default=True).exclude(pk=self.get_object().pk).update(is_default=False)
         serializer.save()
+
+
+class CustomerAdminListView(ListCreateAPIView):
+    serializer_class = CustomerAdminSerializer
+    permission_classes = [HasSpecorPermission]
+    specor_permission = "customers"
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = get_user_model().objects.filter(is_staff=False).order_by("-date_joined")
+        search = str(self.request.query_params.get("search", "")).strip()
+        if search:
+            queryset = queryset.filter(email__icontains=search)
+        return queryset
+
+    def create(self, request, *args, **kwargs):
+        return Response({"detail": "Create customers through the public registration endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+class CustomerAdminDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = CustomerAdminSerializer
+    permission_classes = [HasSpecorPermission]
+    specor_permission = "customers"
+
+    def get_queryset(self):
+        return get_user_model().objects.filter(is_staff=False)
+
+
+class AuditLogListView(ListCreateAPIView):
+    serializer_class = AuditLogSerializer
+    permission_classes = [HasSpecorPermission]
+    specor_permission = "audit"
+    pagination_class = None
+
+    def get_queryset(self):
+        return AuditLog.objects.select_related("actor").all()
+
+    def create(self, request, *args, **kwargs):
+        return Response({"detail": "Audit logs are read-only."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
