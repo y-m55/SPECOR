@@ -710,6 +710,7 @@ function DashboardView({
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileFirstName, setProfileFirstName] = useState(user.first_name || '');
   const [profileLastName, setProfileLastName] = useState(user.last_name || '');
@@ -914,7 +915,21 @@ function DashboardView({
           <div className="dashboard-top-actions">
             <ThemeToggle isArabic={isArabic} theme={theme} onToggle={onToggleTheme} />
             <button type="button" className="dashboard-language" onClick={onToggleLanguage}>{isArabic ? 'EN' : 'عربي'}</button>
-            <button type="button" className="dashboard-icon-button notification-button" aria-label={isArabic ? 'الإشعارات' : 'Notifications'}>
+            <button
+              type="button"
+              className={`dashboard-icon-button notification-button ${notificationsOpen ? 'notification-open' : ''}`}
+              aria-label={isArabic ? 'الإشعارات' : 'Notifications'}
+              aria-expanded={notificationsOpen}
+              onClick={() => {
+                setNotificationsOpen((current) => !current);
+                if (!orders.length) {
+                  fetch('/api/orders/')
+                    .then(async (response) => response.ok ? response.json() as Promise<{ results?: ApiOrder[] }> : { results: [] })
+                    .then((data) => setOrders(data.results || []))
+                    .catch(() => setOrders([]));
+                }
+              }}
+            >
               <Bell size={20} /><span className="notification-dot" />
             </button>
             <button type="button" className="dashboard-icon-button" onClick={onOpenCart} aria-label={labels.cart}>
@@ -923,6 +938,30 @@ function DashboardView({
             <button type="button" className="dashboard-profile" aria-label={labels.profile} onClick={() => navigateDashboard('profile')}>
               <span className="profile-avatar">S</span>
             </button>
+            {notificationsOpen && (
+              <div className="notification-popover" role="dialog" aria-label={isArabic ? 'الإشعارات' : 'Notifications'}>
+                <div className="notification-heading">
+                  <strong>{isArabic ? 'الإشعارات' : 'Notifications'}</strong>
+                  <button type="button" onClick={() => setNotificationsOpen(false)} aria-label={isArabic ? 'إغلاق' : 'Close'}><X size={14} /></button>
+                </div>
+                <button type="button" className="notification-item" onClick={() => { navigateDashboard('orders'); setNotificationsOpen(false); }}>
+                  <span className="notification-item-icon"><PackageCheck size={16} /></span>
+                  <span><strong>{isArabic ? 'طلباتي' : 'My orders'}</strong><small>{orders.length ? (isArabic ? `${orders.length} طلبات مسجلة` : `${orders.length} orders found`) : (isArabic ? 'لا توجد طلبات مسجلة' : 'No orders yet')}</small></span>
+                </button>
+                {orders.slice(0, 3).map((order) => (
+                  <button type="button" className="notification-item" key={order.id} onClick={() => { navigateDashboard('orders'); setNotificationsOpen(false); }}>
+                    <span className="notification-item-icon"><Bell size={15} /></span>
+                    <span><strong>{order.order_number}</strong><small>{isArabic ? ({ pending: 'بانتظار التأكيد', confirmed: 'تم التأكيد', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' }[order.status] || order.status) : order.status}</small></span>
+                  </button>
+                ))}
+                {cartCount > 0 && (
+                  <button type="button" className="notification-item" onClick={() => { onOpenCart(); setNotificationsOpen(false); }}>
+                    <span className="notification-item-icon"><ShoppingBag size={15} /></span>
+                    <span><strong>{isArabic ? 'السلة' : 'Cart'}</strong><small>{isArabic ? `${cartCount} عناصر بانتظارك` : `${cartCount} items waiting`}</small></span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </header>
 

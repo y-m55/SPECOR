@@ -814,6 +814,18 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .dashboard-icon-button:hover, .dashboard-profile:hover { background: #e9eaf2; }
 .dashboard-cart-count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; display: grid; place-items: center; padding: 0 3px; border: 1px solid #fff; border-radius: 20px; color: #fff; background: #7546eb; font-size: 8px; }
 .notification-dot { position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #ed567c; }
+.notification-open { background: #ebeaf2; }
+.notification-popover { width: 320px; position: absolute; z-index: 45; top: 49px; right: 0; overflow: hidden; border: 1px solid #e2e3eb; border-radius: 14px; background: #fff; box-shadow: 0 18px 45px #17162c24; }
+.dashboard-top-actions { position: relative; }
+.notification-heading { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #ededf2; }
+.notification-heading strong { color: #272b3d; font-size: 11px; }
+.notification-heading button { width: 27px; height: 27px; display: grid; place-items: center; border: 0; border-radius: 8px; color: #7d8293; background: #f4f4f8; cursor: pointer; }
+.notification-item { width: 100%; min-height: 58px; display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 9px; padding: 8px 11px; border: 0; border-bottom: 1px solid #f0f0f4; color: #454a5d; background: #fff; cursor: pointer; text-align: start; }
+.notification-item:hover { background: #f8f7fc; }
+.notification-item-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: #7044ec; background: #f0ecff; }
+.notification-item > span:last-child { display: grid; gap: 4px; }
+.notification-item strong { color: #303449; font-size: 9px; }
+.notification-item small { color: #8a8f9e; font-size: 8px; }
 .profile-avatar { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; color: #fff; background: linear-gradient(145deg, #5663ab, #b476bd); box-shadow: 0 1px 5px #15172d22; font-size: 11px; font-weight: 700; }
 .dashboard-content { max-width: 1110px; margin: auto; padding: 0 20px 18px; }
 .dashboard-hero { height: 190px; position: relative; display: flex; align-items: center; overflow: hidden; padding: 21px 23px; border: 1px solid #4b44710f; border-radius: 24px; color: #fff; background: linear-gradient(105deg, #17182f 0%, #272455 43%, #302563 100%); box-shadow: 0 18px 38px #1c1a3d1f; isolation: isolate; }
@@ -1529,6 +1541,14 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 :root[data-theme="dark"] .dashboard-ai-reply { background: #302b3e; }
 :root[data-theme="dark"] .dashboard-assistant-header > button:hover { background: #343341; }
 :root[data-theme="dark"] .dashboard-top-actions .theme-toggle { border-color: #454251; color: #dedeea; background: #2a2835; }
+
+:root[data-theme="dark"] .notification-popover { border-color: #393747; background: #22212d; box-shadow: 0 18px 45px #05050b66; }
+:root[data-theme="dark"] .notification-heading { border-color: #393747; }
+:root[data-theme="dark"] .notification-heading strong, :root[data-theme="dark"] .notification-item strong { color: #ececf5; }
+:root[data-theme="dark"] .notification-heading button { color: #c7c7d7; background: #302e3a; }
+:root[data-theme="dark"] .notification-item { border-color: #393747; color: #d0d0df; background: #22212d; }
+:root[data-theme="dark"] .notification-item:hover { background: #292734; }
+:root[data-theme="dark"] .notification-item small { color: #aaaabd; }
 :root[data-theme="dark"] .dashboard-page-heading h1,
 :root[data-theme="dark"] .dashboard-order-card strong,
 :root[data-theme="dark"] .dashboard-profile-card strong,
@@ -1604,6 +1624,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .theme-toggle span { display: none; }
   .dashboard-top-actions .theme-toggle { min-height: 28px; padding: 0 6px; }
   .comparison-header-actions { gap: 7px; }
+  .notification-popover { position: fixed; top: 62px; right: 8px; left: 8px; width: auto; }
 }
 
 .admin-panel { width: 100%; min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); color: #24283a; background: #f3f4f8; }
