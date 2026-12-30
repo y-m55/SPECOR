@@ -49,7 +49,10 @@ class LoginSerializer(serializers.Serializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "email", "first_name", "last_name", "phone", "date_joined", "is_staff"]
+        fields = [
+            "id", "email", "first_name", "last_name", "phone", "date_joined",
+            "is_staff", "staff_role", "is_email_verified",
+        ]
         read_only_fields = fields
 
 

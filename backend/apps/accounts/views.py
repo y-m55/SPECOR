@@ -1,13 +1,20 @@
 from django.contrib.auth import login, logout
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
+from django.core.mail import send_mail
+from django.conf import settings
+from django.utils import timezone
+from django.utils.crypto import get_random_string
 from django.utils.decorators import method_decorator
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, status
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import LoginHistory
+from .models import AccountToken, LoginHistory
 from .serializers import (
     AddressSerializer,
     LoginSerializer,
@@ -54,6 +61,8 @@ class RegisterView(APIView):
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
@@ -98,6 +107,161 @@ class LogoutView(APIView):
             )
         logout(request)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EmailVerificationRequestView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        if request.user.is_email_verified:
+            return Response({"detail": "Email is already verified."})
+        token = get_random_string(48)
+        AccountToken.objects.filter(
+            user=request.user,
+            token_type="email_verification",
+            used_at__isnull=True,
+        ).update(used_at=timezone.now())
+        AccountToken.objects.create(
+            user=request.user,
+            token_type="email_verification",
+            token=token,
+            expires_at=timezone.now() + timezone.timedelta(hours=24),
+        )
+        frontend = getattr(settings, "FRONTEND_ORIGIN", "http://127.0.0.1:5173").split(",")[0].strip()
+        send_mail(
+            "Verify your SPECOR email",
+            f"Verification token: {token}\nVerify at: {frontend}/verify-email?token={token}",
+            getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@specor.local"),
+            [request.user.email],
+            fail_silently=False,
+        )
+        return Response({"detail": "Verification email sent."})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class EmailVerificationConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token_value = str(request.data.get("token", "")).strip()
+        account_token = AccountToken.objects.select_related("user").filter(
+            token=token_value,
+            token_type="email_verification",
+            used_at__isnull=True,
+            expires_at__gt=timezone.now(),
+        ).first()
+        if not account_token:
+            return Response({"detail": "Invalid or expired verification token."}, status=status.HTTP_400_BAD_REQUEST)
+        account_token.user.is_email_verified = True
+        account_token.user.save(update_fields=["is_email_verified"])
+        account_token.used_at = timezone.now()
+        account_token.save(update_fields=["used_at"])
+        return Response({"detail": "Email verified."})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class PasswordResetRequestView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        user = get_user_model().objects.filter(email__iexact=email).first()
+        if user:
+            token = get_random_string(48)
+            AccountToken.objects.filter(
+                user=user,
+                token_type="password_reset",
+                used_at__isnull=True,
+            ).update(used_at=timezone.now())
+            AccountToken.objects.create(
+                user=user,
+                token_type="password_reset",
+                token=token,
+                expires_at=timezone.now() + timezone.timedelta(hours=1),
+            )
+            frontend = getattr(settings, "FRONTEND_ORIGIN", "http://127.0.0.1:5173").split(",")[0].strip()
+            send_mail(
+                "Reset your SPECOR password",
+                f"Password reset token: {token}\nReset at: {frontend}/reset-password?token={token}",
+                getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@specor.local"),
+                [user.email],
+                fail_silently=False,
+            )
+        return Response({"detail": "If the account exists, reset instructions were sent."})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class PasswordResetConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token_value = str(request.data.get("token", "")).strip()
+        password = str(request.data.get("password", ""))
+        account_token = AccountToken.objects.select_related("user").filter(
+            token=token_value,
+            token_type="password_reset",
+            used_at__isnull=True,
+            expires_at__gt=timezone.now(),
+        ).first()
+        if not account_token:
+            return Response({"detail": "Invalid or expired reset token."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(password) < 10:
+            return Response({"detail": "Password must be at least 10 characters."}, status=status.HTTP_400_BAD_REQUEST)
+        account_token.user.set_password(password)
+        account_token.user.save(update_fields=["password"])
+        account_token.used_at = timezone.now()
+        account_token.save(update_fields=["used_at"])
+        return Response({"detail": "Password reset successfully."})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class SessionListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user_id = str(request.user.id)
+        current_key = request.session.session_key
+        sessions = []
+        for session in Session.objects.all():
+            try:
+                data = session.get_decoded()
+            except Exception:
+                continue
+            if str(data.get("_auth_user_id")) == user_id:
+                sessions.append({
+                    "session_key": session.session_key,
+                    "is_current": session.session_key == current_key,
+                    "expires": session.expire_date,
+                })
+        return Response({"sessions": sessions})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LogoutAllSessionsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user_id = str(request.user.id)
+        for session in Session.objects.all():
+            try:
+                data = session.get_decoded()
+            except Exception:
+                continue
+            if str(data.get("_auth_user_id")) == user_id:
+                session.delete()
+        LoginHistory.objects.create(
+            user=request.user,
+            attempted_email=request.user.email,
+            event_type="logout",
+            ip_address=_client_ip(request),
+            user_agent=request.META.get("HTTP_USER_AGENT", "")[:1000],
+            failure_reason="Logout all sessions",
+        )
+        return Response({"detail": "All sessions signed out."})
 
 
 class MeView(APIView):

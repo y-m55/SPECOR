@@ -96,6 +96,11 @@ LANGUAGE_CODE = "ar"
 TIME_ZONE = "Asia/Aden"
 USE_I18N = True
 USE_TZ = True
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend",
+)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@specor.local")
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"

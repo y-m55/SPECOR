@@ -19,18 +19,30 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_active", True)
+        extra_fields.setdefault("staff_role", "SUPER_ADMIN")
         if not extra_fields["is_staff"] or not extra_fields["is_superuser"]:
             raise ValueError("A superuser must be staff and have superuser permissions.")
         return self.create_user(email, password, **extra_fields)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    STAFF_ROLES = [
+        ("SUPER_ADMIN", "Super Admin"),
+        ("ADMIN", "Admin"),
+        ("PRODUCT_MANAGER", "Product Manager"),
+        ("ORDER_MANAGER", "Order Manager"),
+        ("INVENTORY_MANAGER", "Inventory Manager"),
+        ("CUSTOMER_SUPPORT", "Customer Support"),
+    ]
+
     email = models.EmailField(max_length=254, unique=True)
     first_name = models.CharField(max_length=150, blank=True)
     last_name = models.CharField(max_length=150, blank=True)
     phone = models.CharField(max_length=32, blank=True, null=True)
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    staff_role = models.CharField(max_length=32, choices=STAFF_ROLES, blank=True, default="")
+    is_email_verified = models.BooleanField(default=False)
     date_joined = models.DateTimeField(auto_now_add=True)
 
     objects = UserManager()
@@ -90,4 +102,27 @@ class LoginHistory(models.Model):
         indexes = [
             models.Index(fields=["user", "-created_at"], name="login_user_created_idx"),
             models.Index(fields=["-created_at"], name="login_created_idx"),
+        ]
+
+
+class AccountToken(models.Model):
+    TOKEN_TYPES = [
+        ("email_verification", "Email verification"),
+        ("password_reset", "Password reset"),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="account_tokens")
+    token_type = models.CharField(max_length=32, choices=[
+        ("email_verification", "Email verification"),
+        ("password_reset", "Password reset"),
+    ])
+    token = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "account_tokens"
+        indexes = [
+            models.Index(fields=["user", "token_type", "-created_at"], name="account_tokens_lookup_idx"),
         ]

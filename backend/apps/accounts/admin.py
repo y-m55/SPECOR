@@ -8,8 +8,8 @@ from .models import Address, LoginHistory, User
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     ordering = ["email"]
-    list_display = ["email", "full_name", "role_badge", "active_badge", "date_joined"]
-    list_filter = ["is_staff", "is_superuser", "is_active", "date_joined"]
+    list_display = ["email", "full_name", "role_badge", "active_badge", "is_email_verified", "date_joined"]
+    list_filter = ["is_staff", "is_superuser", "is_active", "staff_role", "is_email_verified", "date_joined"]
     search_fields = ["email", "first_name", "last_name"]
     date_hierarchy = "date_joined"
     list_per_page = 25
@@ -26,7 +26,7 @@ class UserAdmin(DjangoUserAdmin):
         if obj.is_superuser:
             label, tone = "مدير عام", "danger"
         elif obj.is_staff:
-            label, tone = "موظف", "violet"
+            label, tone = dict(obj.STAFF_ROLES).get(obj.staff_role, "موظف"), "violet"
         else:
             label, tone = "عميل", "neutral"
         return format_html('<span class="specor-status {}">{}</span>', tone, label)
@@ -39,7 +39,7 @@ class UserAdmin(DjangoUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Personal info", {"fields": ("first_name", "last_name", "phone")}),
-        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        ("Permissions", {"fields": ("is_active", "is_email_verified", "is_staff", "staff_role", "is_superuser", "groups", "user_permissions")}),
         ("Important dates", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
