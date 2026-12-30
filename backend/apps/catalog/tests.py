@@ -1,13 +1,19 @@
+from io import BytesIO
+
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
+from PIL import Image
 
 from .models import validate_product_image
 
 
 class ProductImageValidationTests(SimpleTestCase):
     def test_accepts_supported_image_extension_under_size_limit(self):
-        image = SimpleUploadedFile("product.webp", b"image", content_type="image/webp")
+        buffer = BytesIO()
+        Image.new("RGBA", (1, 1), (255, 255, 255, 255)).save(buffer, format="PNG")
+        png = buffer.getvalue()
+        image = SimpleUploadedFile("product.png", png, content_type="image/png")
 
         validate_product_image(image)
 

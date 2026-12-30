@@ -4,6 +4,7 @@ from uuid import uuid4
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.db import models
+from PIL import Image
 
 
 def validate_product_image(image):
@@ -11,6 +12,13 @@ def validate_product_image(image):
         raise ValidationError("Product images must be 8 MB or smaller.")
     if Path(image.name).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
         raise ValidationError("Upload a JPG, PNG, or WebP image.")
+    try:
+        image.seek(0)
+        with Image.open(image) as uploaded_image:
+            uploaded_image.verify()
+        image.seek(0)
+    except Exception as exc:
+        raise ValidationError("The uploaded file is not a valid image.") from exc
 
 
 def product_image_upload_to(instance, filename):
