@@ -14,8 +14,8 @@ This report compares the final upgrade documentation with the implemented code a
 | Product multiple images | IMPLEMENTED | Upload, ordering and primary-image controls |
 | MFA backend | IMPLEMENTED | TOTP setup/enable/disable/login verification |
 | MFA React setup | IMPLEMENTED | Admin panel prompt-based setup |
-| Review model/API/UI | IMPLEMENTED | Delivered-purchase review API and storefront display/form |
-| Returns/refunds | IMPLEMENTED | OrderReturn model/API and React admin/customer actions |
+| Review model/API/UI | IMPLEMENTED | Delivered-purchase review API, storefront display/form and moderation actions |
+| Returns/refunds | IMPLEMENTED | OrderReturn model/API, customer request and staff refund restock workflow |
 | CMS banners/pages/settings | IMPLEMENTED | CRUD APIs and storefront rendering |
 | SEO metadata and sitemap | IMPLEMENTED | Meta tags, robots.txt and Django sitemap |
 | Excel/PDF reports | IMPLEMENTED | openpyxl/reportlab endpoints |

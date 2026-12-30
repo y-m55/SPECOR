@@ -49,7 +49,7 @@
 | PDF reports/invoices | IMPLEMENTED | reportlab endpoints |
 | Arabic PDF font | IMPLEMENTED with limitation | DejaVu/Arial fallback where available |
 | Payment provider | BLOCKED | No provider credentials or external integration |
-| Returns/refunds | NOT_IMPLEMENTED | Cancellation restock exists only |
+| Returns/refunds | IMPLEMENTED | Return request, status workflow and refund restock |
 
 ## Security
 

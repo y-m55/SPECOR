@@ -3,8 +3,10 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
 from rest_framework import serializers
 import pyotp
+import hashlib
+from django.utils import timezone
 
-from .models import Address, AuditLog, User
+from .models import Address, AuditLog, RecoveryCode, User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -48,8 +50,18 @@ class LoginSerializer(serializers.Serializer):
             code = attrs.get("mfa_code", "").strip()
             if not code:
                 raise serializers.ValidationError({"mfa_required": "MFA code is required."})
-            if not pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1):
+            totp_valid = pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1)
+            code_hash = hashlib.sha256(code.upper().encode("utf-8")).hexdigest()
+            recovery = RecoveryCode.objects.filter(
+                user=user,
+                code_hash=code_hash,
+                used_at__isnull=True,
+            ).first()
+            if not totp_valid and not recovery:
                 raise serializers.ValidationError({"detail": "Invalid MFA code."})
+            if recovery:
+                recovery.used_at = timezone.now()
+                recovery.save(update_fields=["used_at"])
         attrs["user"] = user
         return attrs
 

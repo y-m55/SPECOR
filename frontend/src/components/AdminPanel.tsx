@@ -61,6 +61,7 @@ const sections = [
   { id: 'pages', ar: 'الصفحات', en: 'Pages', icon: ClipboardList },
   { id: 'settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
   { id: 'audit', ar: 'سجل التدقيق', en: 'Audit log', icon: ClipboardList },
+  { id: 'reviews', ar: 'التقييمات', en: 'Reviews', icon: BadgeCheck },
 ] as const;
 
 type SectionId = (typeof sections)[number]['id'];
@@ -89,6 +90,9 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<{ kind: string; row?: Record<string, unknown> } | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Record<string, unknown> | null>(null);
+  const [mfaSetup, setMfaSetup] = useState<{ qrImage: string; secret: string; otpauthUri: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [catalogOptions, setCatalogOptions] = useState<{ categories: Array<Record<string, unknown>>; brands: Array<Record<string, unknown>>; products: Array<Record<string, unknown>> }>({
     categories: [],
     brands: [],
@@ -143,6 +147,9 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
         } else if (section === 'audit') {
           const data = await jsonRequest('/api/auth/admin/audit/');
           if (active) setRows(Array.isArray(data) ? data : data.results || []);
+        } else if (section === 'reviews') {
+          const data = await jsonRequest('/api/reviews/');
+          if (active) setRows(Array.isArray(data.results) ? data.results : data);
         }
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : 'Unable to load data');
@@ -221,21 +228,28 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
       const setup = await jsonRequest('/api/auth/mfa/setup/', {
         method: 'POST',
         headers: { 'X-CSRFToken': token },
-      }) as { secret: string; otpauth_uri: string; enabled: boolean };
-      const code = window.prompt(
-        `${isArabic ? 'أدخل رمز TOTP بعد إضافة المفتاح في تطبيق المصادقة:' : 'Enter a TOTP code after adding this setup key:'}\n${setup.secret}`,
-        '',
-      );
-      if (!code) return;
-      await jsonRequest('/api/auth/mfa/enable/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
-        body: JSON.stringify({ code }),
-      });
-      setError('');
-      window.alert(isArabic ? 'تم تفعيل MFA.' : 'MFA enabled.');
+      }) as { secret: string; otpauth_uri: string; qr_image: string; enabled: boolean };
+      setMfaSetup({ qrImage: setup.qr_image, secret: setup.secret, otpauthUri: setup.otpauth_uri });
+      setMfaCode('');
+      setRecoveryCodes([]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to configure MFA');
+    }
+  };
+
+  const enableMfa = async () => {
+    if (!mfaCode.trim()) return;
+    try {
+      const token = await csrfToken();
+      const data = await jsonRequest('/api/auth/mfa/enable/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify({ code: mfaCode }),
+      }) as { recovery_codes?: string[] };
+      setRecoveryCodes(data.recovery_codes || []);
+      setError('');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to enable MFA');
     }
   };
 
@@ -370,6 +384,23 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
     }
   };
 
+  const moderateReview = async (row: Record<string, unknown>, action: 'approve' | 'reject') => {
+    try {
+      const token = await csrfToken();
+      const reason = action === 'reject'
+        ? window.prompt(isArabic ? 'سبب رفض التقييم:' : 'Reason for rejection:', '') || ''
+        : '';
+      await jsonRequest(`/api/reviews/${row.id}/${action}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify(action === 'reject' ? { reason } : {}),
+      });
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, status: action === 'approve' ? 'approved' : 'rejected', moderation_note: reason } : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to moderate review');
+    }
+  };
+
   return (
     <main className="admin-panel" dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
       <aside className="admin-sidebar">
@@ -411,6 +442,24 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
 
           {error && <p className="admin-panel-error" role="alert">{error}</p>}
           {loading && <p className="admin-panel-loading">{isArabic ? 'جارٍ تحميل البيانات...' : 'Loading data...'}</p>}
+
+          {mfaSetup && (
+            <div className="admin-editor-backdrop" role="presentation" onMouseDown={() => setMfaSetup(null)}>
+              <section className="admin-editor mfa-editor" onMouseDown={(event) => event.stopPropagation()}>
+                <div className="admin-editor-heading"><div><small>MFA</small><h2>{isArabic ? 'إعداد المصادقة الثنائية' : 'Set up two-factor authentication'}</h2></div><button type="button" onClick={() => setMfaSetup(null)}><X size={18} /></button></div>
+                <div className="mfa-editor-body">
+                  <img src={mfaSetup.qrImage} alt="TOTP QR code" />
+                  <div>
+                    <label>{isArabic ? 'المفتاح اليدوي' : 'Manual key'}<input value={mfaSetup.secret} readOnly /></label>
+                    <button type="button" onClick={() => void navigator.clipboard.writeText(mfaSetup.secret)}>{isArabic ? 'نسخ المفتاح' : 'Copy key'}</button>
+                    <label>{isArabic ? 'رمز التحقق' : 'Verification code'}<input value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} inputMode="numeric" /></label>
+                    <button type="button" onClick={() => void enableMfa()}>{isArabic ? 'التحقق وتفعيل MFA' : 'Verify and enable MFA'}</button>
+                  </div>
+                  {recoveryCodes.length > 0 && <div className="mfa-recovery"><strong>{isArabic ? 'رموز الاسترداد' : 'Recovery codes'}</strong>{recoveryCodes.map((code) => <code key={code}>{code}</code>)}</div>}
+                </div>
+              </section>
+            </div>
+          )}
 
           {editor && (
             <div className="admin-editor-backdrop" role="presentation" onMouseDown={() => setEditor(null)}>
@@ -696,6 +745,15 @@ export default function AdminPanel({ isArabic, theme, onBack, onLogout, onToggle
               <div className="admin-card-heading"><div><small>{isArabic ? 'عام' : 'General'}</small><h2>{isArabic ? 'إعدادات المتجر' : 'Store settings'}</h2></div><button type="button" className="admin-add-button" onClick={() => openEditor('setting')}><Plus size={15} />{isArabic ? 'إضافة' : 'Add'}</button></div>
               <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'المفتاح' : 'Key'}</th><th>{isArabic ? 'القيمة' : 'Value'}</th><th>{isArabic ? 'إجراءات' : 'Actions'}</th></tr></thead><tbody>
                 {rows.map((row) => <tr key={String(row.id)}><td>{String(row.key)}</td><td><code>{JSON.stringify(row.value)}</code></td><td><div className="admin-row-actions"><button type="button" onClick={() => openEditor('setting', row)}><Edit3 size={13} /></button><button type="button" onClick={() => void deleteRow('setting', row)}><Trash2 size={13} /></button></div></td></tr>)}
+              </tbody></table></div>
+            </section>
+          )}
+
+          {section === 'reviews' && (
+            <section className="admin-panel-card">
+              <div className="admin-card-heading"><div><small>{isArabic ? 'محتوى العملاء' : 'Customer content'}</small><h2>{isArabic ? 'اعتماد التقييمات' : 'Review moderation'}</h2></div></div>
+              <div className="admin-table-wrap"><table><thead><tr><th>{isArabic ? 'العميل' : 'Customer'}</th><th>{isArabic ? 'التقييم' : 'Rating'}</th><th>{isArabic ? 'الحالة' : 'Status'}</th><th>{isArabic ? 'الإجراء' : 'Action'}</th></tr></thead><tbody>
+                {rows.map((row) => <tr key={String(row.id)}><td>{String(row.user_name || '—')}</td><td>{String(row.rating)} / 5</td><td>{String(row.status)}</td><td><div className="admin-row-actions"><button type="button" onClick={() => void moderateReview(row, 'approve')}>{isArabic ? 'اعتماد' : 'Approve'}</button><button type="button" onClick={() => void moderateReview(row, 'reject')}>{isArabic ? 'رفض' : 'Reject'}</button></div></td></tr>)}
               </tbody></table></div>
             </section>
           )}

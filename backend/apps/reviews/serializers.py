@@ -10,7 +10,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         model = Review
         fields = [
             "id", "product", "rating", "title", "comment", "status",
-            "created_at", "user_name",
+            "created_at", "user_name", "moderation_note",
         ]
         read_only_fields = ["id", "status", "created_at", "user_name"]
 

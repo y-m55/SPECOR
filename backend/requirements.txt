@@ -11,3 +11,4 @@ gunicorn>=23,<24
 openpyxl>=3.1,<4
 reportlab>=4.2,<5
 pyotp>=2.9,<3
+qrcode[pil]>=8,<9

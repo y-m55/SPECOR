@@ -14,6 +14,7 @@ class Review(models.Model):
     title = models.CharField(max_length=180, blank=True, null=True)
     comment = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=16, choices=STATUSES, default="pending")
+    moderation_note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

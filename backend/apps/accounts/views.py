@@ -6,6 +6,11 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 import pyotp
+import qrcode
+from io import BytesIO
+import base64
+import hashlib
+import secrets
 from django.utils.decorators import method_decorator
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
@@ -17,7 +22,7 @@ from apps.accounts.permissions import HasSpecorPermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AccountToken, AuditLog, LoginHistory
+from .models import AccountToken, AuditLog, LoginHistory, RecoveryCode
 from .serializers import (
     AddressSerializer,
     AuditLogSerializer,
@@ -287,9 +292,14 @@ class MfaSetupView(APIView):
             request.user.save(update_fields=["mfa_secret"])
         totp = pyotp.TOTP(request.user.mfa_secret)
         provisioning_uri = totp.provisioning_uri(name=request.user.email, issuer_name="SPECOR")
+        qr = qrcode.make(provisioning_uri)
+        buffer = BytesIO()
+        qr.save(buffer, format="PNG")
+        qr_data_uri = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
         return Response({
             "secret": request.user.mfa_secret,
             "otpauth_uri": provisioning_uri,
+            "qr_image": qr_data_uri,
             "enabled": request.user.mfa_enabled,
         })
 
@@ -306,7 +316,16 @@ class MfaEnableView(APIView):
             return Response({"detail": "Invalid MFA code."}, status=status.HTTP_400_BAD_REQUEST)
         request.user.mfa_enabled = True
         request.user.save(update_fields=["mfa_enabled"])
-        return Response({"detail": "MFA enabled.", "enabled": True})
+        RecoveryCode.objects.filter(user=request.user, used_at__isnull=True).delete()
+        recovery_codes = []
+        for _ in range(10):
+            plain_code = secrets.token_hex(5).upper()
+            RecoveryCode.objects.create(
+                user=request.user,
+                code_hash=hashlib.sha256(plain_code.encode("utf-8")).hexdigest(),
+            )
+            recovery_codes.append(plain_code)
+        return Response({"detail": "MFA enabled.", "enabled": True, "recovery_codes": recovery_codes})
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -322,6 +341,7 @@ class MfaDisableView(APIView):
         request.user.mfa_enabled = False
         request.user.mfa_secret = ""
         request.user.save(update_fields=["mfa_enabled", "mfa_secret"])
+        RecoveryCode.objects.filter(user=request.user).delete()
         return Response({"detail": "MFA disabled.", "enabled": False})
 
 

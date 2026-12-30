@@ -1739,6 +1739,9 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .admin-editor-wide { grid-column: auto; }
 }
 
+.product-sort { height: 36px; padding: 0 9px; border: 1px solid #e2dfea; border-radius: 9px; color: #555b70; background: #fff; font-size: 9px; }
+:root[data-theme="dark"] .product-sort { border-color: #403d4e; color: #d0d0df; background: #292734; }
+
 .admin-report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .admin-report-actions button { min-height: 34px; padding: 0 10px; border: 1px solid #ddd8ec; border-radius: 9px; color: #6041b5; background: #fff; cursor: pointer; font-size: 9px; }
 .admin-customer-detail { display: grid; gap: 9px; padding: 14px; border-top: 1px solid #ececf2; }
@@ -1749,6 +1752,17 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 :root[data-theme="dark"] .admin-report-actions button { border-color: #403d4e; color: #d3c3ff; background: #292734; }
 :root[data-theme="dark"] .admin-customer-detail { border-color: #393747; }
 :root[data-theme="dark"] .admin-customer-detail h3, :root[data-theme="dark"] .admin-customer-detail > div strong { color: #ececf5; }
+
+.mfa-editor { width: min(620px, 100%); }
+.mfa-editor-body { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 16px; }
+.mfa-editor-body > img { width: 180px; height: 180px; border: 1px solid #e5e3ed; border-radius: 12px; }
+.mfa-editor-body > div { display: grid; align-content: start; gap: 9px; }
+.mfa-editor-body label { display: grid; gap: 5px; color: #777d90; font-size: 9px; }
+.mfa-editor-body input { height: 38px; padding: 0 9px; border: 1px solid #e1e2ea; border-radius: 8px; }
+.mfa-editor-body button { min-height: 36px; border: 0; border-radius: 8px; color: #fff; background: #7044ec; cursor: pointer; }
+.mfa-recovery { grid-column: 1/-1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 10px; border: 1px solid #e5e3ed; border-radius: 10px; }
+.mfa-recovery strong { grid-column: 1/-1; }
+.mfa-recovery code { padding: 6px; border-radius: 6px; background: #f4f2f8; }
 
 .admin-image-existing { display: grid; gap: 8px; }
 .admin-image-row { display: grid; grid-template-columns: 58px 100px 1fr; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e5e3ed; border-radius: 10px; }

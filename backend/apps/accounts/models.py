@@ -130,6 +130,19 @@ class AccountToken(models.Model):
         ]
 
 
+class RecoveryCode(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=128)
+    used_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "recovery_codes"
+        indexes = [
+            models.Index(fields=["user", "-created_at"], name="recovery_codes_user_idx"),
+        ]
+
+
 class AuditLog(models.Model):
     actor = models.ForeignKey(
         User,

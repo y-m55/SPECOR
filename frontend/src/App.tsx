@@ -697,6 +697,7 @@ function DashboardView({
   const products = useCatalog();
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
   const dashboardNavFromPath = () => {
     const match = window.location.pathname.match(/^\/dashboard\/([a-z]+)\/?$/);
     return match?.[1] || 'home';
@@ -1806,6 +1807,7 @@ export default function App() {
   const [directProduct, setDirectProduct] = useState<Product | null>(null);
   const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
   const [cartCount, setCartCount] = useState(0);
   const [apiUser, setApiUser] = useState<ApiUser | null>(null);
   const [accountChecked, setAccountChecked] = useState(false);
@@ -2041,7 +2043,7 @@ export default function App() {
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return products.filter((product) => {
+    const filtered = products.filter((product) => {
       const matchesCategory = category === 'all' || product.category === category;
       const matchesSearch =
         !query ||
@@ -2050,7 +2052,13 @@ export default function App() {
           .includes(query);
       return matchesCategory && matchesSearch;
     });
-  }, [category, products, search]);
+    return [...filtered].sort((left, right) => {
+      if (sortBy === 'price-low') return left.price - right.price;
+      if (sortBy === 'price-high') return right.price - left.price;
+      if (sortBy === 'rating') return Number(right.rating || 0) - Number(left.rating || 0);
+      return left.id - right.id;
+    });
+  }, [category, products, search, sortBy]);
 
   const notify = (message: string) => {
     setToast(message);
@@ -2664,6 +2672,12 @@ export default function App() {
               </button>
             ))}
           </div>
+          <select className="product-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} aria-label={isArabic ? 'ترتيب المنتجات' : 'Sort products'}>
+            <option value="featured">{isArabic ? 'الأفضل' : 'Featured'}</option>
+            <option value="price-low">{isArabic ? 'السعر: الأقل' : 'Price: low to high'}</option>
+            <option value="price-high">{isArabic ? 'السعر: الأعلى' : 'Price: high to low'}</option>
+            <option value="rating">{isArabic ? 'الأعلى تقييماً' : 'Highest rated'}</option>
+          </select>
           <span className="result-count">{formatPrice(visibleProducts.length, language)} {isArabic ? 'منتجات' : 'curated picks'}</span>
         </div>
 
